@@ -1,0 +1,8 @@
+<resources>
+    <style name="Mbook" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/black</item>
+        <item name="android:navigationBarColor">#0B0B12</item>
+        <item name="android:colorAccent">#8B5CF6</item>
+    </style>
+</resources>
