@@ -50,7 +50,10 @@ function avatarHtml(p, cls = "avatar") {
   return url ? `<div class="${cls}" style="background-image:url('${esc(url)}')"></div>` : `<div class="${cls}" style="background:linear-gradient(135deg,#8b5cf6,#ec4899)">${letter}</div>`;
 }
 function captionHtml(c) {
-  return esc(c).replace(/#([\p{L}\p{N}_]+)/gu, '<a class="tag" href="#/tag/$1">#$1</a>');
+  // hashtags become links; everything else is escaped
+  return String(c ?? "").split(/(#[\p{L}\p{N}_]+)/gu)
+    .map((part) => (/^#[\p{L}\p{N}_]+$/u.test(part) ? `<a class="tag" href="#/tag/${encodeURIComponent(part.slice(1).toLowerCase())}">${esc(part)}</a>` : esc(part)))
+    .join("");
 }
 function toast(msg) {
   const el = $("#toast");

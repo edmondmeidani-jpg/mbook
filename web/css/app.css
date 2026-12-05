@@ -13,6 +13,7 @@
   --safe-t: env(safe-area-inset-top, 0px);
   --nav-h: 74px;
 }
+[hidden] { display: none !important; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -69,7 +70,7 @@ a { color: inherit; }
 .follow-btn { background: var(--acc); color: #fff; font-weight: 800; font-size: 14px; padding: 7px 16px; border-radius: 999px; letter-spacing: .5px; }
 .follow-btn.done { background: rgba(255,255,255,.18); }
 .caption { font-size: 16px; line-height: 1.4; margin: 0 0 6px; word-wrap: break-word; }
-.caption .tag { color: #b794ff; font-weight: 700; }
+.caption .tag { color: #b794ff; font-weight: 700; text-decoration: none; }
 .sound { display: flex; align-items: center; gap: 8px; font-size: 15px; opacity: .92; }
 .sound svg { width: 18px; height: 18px; }
 .bigheart { position: absolute; z-index: 4; width: 110px; height: 110px; pointer-events: none; fill: var(--red); stroke: none;
@@ -144,7 +145,7 @@ a { color: inherit; }
 .search { display: flex; align-items: center; gap: 10px; background: var(--panel2); border-radius: 14px; padding: 0 14px; border: 1px solid var(--line); }
 .search input { flex: 1; background: none; border: 0; outline: none; height: 48px; font-size: 16px; }
 .chips { display: flex; gap: 8px; overflow-x: auto; padding: 14px 0; scrollbar-width: none; }
-.chip { flex: none; padding: 8px 14px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); font-weight: 700; font-size: 14px; color: #c9b5ff; }
+.chip { text-decoration: none; flex: none; padding: 8px 14px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); font-weight: 700; font-size: 14px; color: #c9b5ff; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
 .tile { position: relative; aspect-ratio: 9/16; background: #222 center/cover; border-radius: 4px; overflow: hidden; }
 .tile .n { position: absolute; left: 6px; bottom: 5px; font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 3px; text-shadow: 0 1px 3px #000; }

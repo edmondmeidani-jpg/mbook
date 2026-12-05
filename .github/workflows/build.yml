@@ -55,17 +55,11 @@ jobs:
         run: |
           set -o pipefail
           gradle --no-daemon assembleRelease 2>&1 | tee build.log
-      - name: Publish
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: mbook-build${{ github.run_number }}
-          name: Mbook (build ${{ github.run_number }})
-          files: android/app/build/outputs/apk/release/app-release.apk
-          body: "📱 Mbook për Android"
-      - name: Rename asset to Mbook.apk
-        run: |
-          mkdir -p out && cp android/app/build/outputs/apk/release/app-release.apk out/Mbook.apk
+      - name: Publish Mbook.apk
+        run: mkdir -p out && cp android/app/build/outputs/apk/release/app-release.apk out/Mbook.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: mbook-build${{ github.run_number }}
+          name: Mbook (build ${{ github.run_number }})
           files: out/Mbook.apk
+          body: "📱 Mbook për Android"
