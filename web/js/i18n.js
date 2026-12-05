@@ -21,7 +21,7 @@ const T = {
   },
   sq: {
     live: "LIVE", foryou: "Për ty", following: "Ndjekjet", home: "SHTËPIA", discover: "ZBULO", create: "KRIJO",
-    inbox: "MESAZHET", profile: "PROFILI", follow: "NDIQ", followingBtn: "Po ndjek", comments: "Komente",
+    inbox: "NJOFTIMET", profile: "PROFILI", follow: "NDIQ", followingBtn: "Po ndjek", comments: "Komente",
     addComment: "Shkruaj një koment…", send: "Dërgo", noComments: "Asnjë koment. Bëhu i pari!", delete: "Fshi",
     login: "Hyr", signup: "Regjistrohu", email: "Email", password: "Fjalëkalimi", username: "Emri i përdoruesit",
     usernameHint: "3–24 shenja: shkronja, numra, . dhe _", go: "Vazhdo", logout: "Dil", forgot: "Ke harruar fjalëkalimin?",
