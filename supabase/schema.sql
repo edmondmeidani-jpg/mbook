@@ -207,6 +207,13 @@ do $$ begin
   drop policy if exists "unfollow" on public.follows; create policy "unfollow" on public.follows for delete using (auth.uid() = follower_id);
 end $$;
 
+-- table access for the app (row rules above decide what each user may see or change)
+grant usage on schema public to anon, authenticated;
+grant select on all tables in schema public to anon, authenticated;
+grant insert, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on all functions in schema public to anon, authenticated;
+
 -- only these columns can be changed by users; counters and the blue badge change only through the server
 revoke update on public.videos from anon, authenticated;
 grant update (caption, hashtags, sound, poster_url) on public.videos to authenticated;
