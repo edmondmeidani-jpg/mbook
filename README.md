@@ -15,3 +15,7 @@ Short-video social app (feed, likes, comments, saves, follows, notifications, up
 1. Supabase → New project → SQL Editor → paste `supabase/schema.sql` → Run.
 2. Put the Project URL and the anon / publishable key in `web/js/config.js`.
 3. Supabase → Authentication → URL Configuration → Site URL: `https://edmondmeidani-jpg.github.io/mbook/`.
+
+## Version 2
+Run `supabase/schema2.sql` once in Supabase → SQL Editor (after `schema.sql`). It adds coins & gifts, private messages,
+LIVE, the market and the friend finder (location shared only between people who follow each other, rounded to ~100 m).

@@ -3,6 +3,10 @@ package com.mbook.app
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.provider.MediaStore
+import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -23,6 +27,7 @@ class MainActivity : Activity() {
     companion object {
         const val HOME = "https://edmondmeidani-jpg.github.io/mbook/"
         private const val PICK = 7
+        private const val PERM = 8
     }
 
     private lateinit var web: WebView
@@ -31,6 +36,24 @@ class MainActivity : Activity() {
     private var fullView: View? = null
     private var fullCallback: WebChromeClient.CustomViewCallback? = null
     private lateinit var chrome: WebChromeClient
+    private var afterPerms: ((Boolean) -> Unit)? = null
+
+    /** ask Android for the permissions a web feature needs (camera/mic for LIVE, location for Friends) */
+    private fun withPerms(perms: Array<String>, then: (Boolean) -> Unit) {
+        val missing = perms.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty()) return then(true)
+        afterPerms = then
+        requestPermissions(missing.toTypedArray(), PERM)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == PERM) {
+            val ok = grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }
+            afterPerms?.invoke(ok)
+            afterPerms = null
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,6 +68,7 @@ class MainActivity : Activity() {
             domStorageEnabled = true
             databaseEnabled = true
             mediaPlaybackRequiresUserGesture = false
+            setGeolocationEnabled(true)
             loadWithOverviewMode = true
             useWideViewPort = true
             cacheMode = WebSettings.LOAD_DEFAULT
@@ -74,6 +98,18 @@ class MainActivity : Activity() {
                 fileCallback?.onReceiveValue(null)
                 fileCallback = cb
                 val accept = params.acceptTypes?.firstOrNull { it.isNotBlank() } ?: "*/*"
+                if (params.isCaptureEnabled && accept.startsWith("video")) {
+                    // "Camera" in Create: record a video with the phone camera
+                    withPerms(arrayOf(android.Manifest.permission.CAMERA, android.Manifest.permission.RECORD_AUDIO)) { ok ->
+                        if (!ok) { fileCallback?.onReceiveValue(null); fileCallback = null; return@withPerms }
+                        try {
+                            startActivityForResult(Intent(MediaStore.ACTION_VIDEO_CAPTURE).putExtra(MediaStore.EXTRA_DURATION_LIMIT, 180), PICK)
+                        } catch (e: Exception) {
+                            fileCallback?.onReceiveValue(null); fileCallback = null
+                        }
+                    }
+                    return true
+                }
                 val pick = Intent(Intent.ACTION_GET_CONTENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = if (accept.startsWith("image")) "image/*" else if (accept.startsWith("video")) "video/*" else "*/*"
@@ -85,6 +121,27 @@ class MainActivity : Activity() {
                     fileCallback = null
                     false
                 }
+            }
+
+            // LIVE: camera + microphone for the web page
+            override fun onPermissionRequest(request: PermissionRequest) {
+                runOnUiThread {
+                    val want = mutableListOf<String>()
+                    if (request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) want += android.Manifest.permission.CAMERA
+                    if (request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+                        want += android.Manifest.permission.RECORD_AUDIO
+                        want += android.Manifest.permission.MODIFY_AUDIO_SETTINGS
+                    }
+                    if (request.origin.host != "edmondmeidani-jpg.github.io") { request.deny(); return@runOnUiThread }
+                    withPerms(want.toTypedArray()) { ok -> if (ok) request.grant(request.resources) else request.deny() }
+                }
+            }
+
+            // Friends: location, only after the person switches sharing on in Mbook
+            override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
+                val ours = origin.contains("edmondmeidani-jpg.github.io")
+                if (!ours) return callback.invoke(origin, false, false)
+                withPerms(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION)) { ok -> callback.invoke(origin, ok, false) }
             }
 
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {
