@@ -2,7 +2,7 @@
 import { LANGS, getLang, setLang } from "./i18n.js";
 import {
   sb, S, hooks, configured, t, $, $$, view, esc, num, ago, ICON, verifiedBadge, coinHtml, avatarHtml, toast, requireLogin, loginWall,
-  errText, publicUrl, uploadWithProgress, imageJpeg, uid, openChatWith,
+  errText, publicUrl, uploadWithProgress, imageJpeg, uid, openChatWith, authSettings, inApp,
 } from "./core.js";
 import { pageInbox, pageChat, openGiftSheet, pageGifts, pageWallet, pageSettings, pageStorage, refreshBadge, watchInbox } from "./social.js";
 import { pageLives, pageLive, pageGoLive, stopLive } from "./live.js";
@@ -31,6 +31,7 @@ async function loadMe() {
     sb.from("follows").select("following_id").eq("follower_id", id).limit(2000),
   ]);
   S.me = p.data;
+  await fillFromSocial().catch(() => {});
   (l.data || []).forEach((r) => S.liked.add(r.video_id));
   (s.data || []).forEach((r) => S.saved.add(r.video_id));
   (f.data || []).forEach((r) => S.followingIds.add(r.following_id));
@@ -53,6 +54,13 @@ function openAuth(mode = "login") {
       ${logo("logo-m")}
       <div class="welcome">${t("welcomeTo")}<b>Mbook</b></div>
       <div class="seg"><button data-m="login" class="${mode === "login" ? "on" : ""}">${t("login")}</button><button data-m="signup" class="${mode === "signup" ? "on" : ""}">${t("signup")}</button></div>
+      <div class="social">
+        <button class="sbtn" data-p="phone"><span class="si" style="background:#2fe39a">📱</span>${t("withPhone")}</button>
+        <button class="sbtn" data-p="google"><span class="si" style="background:#fff"><svg viewBox="0 0 48 48" style="width:20px;height:20px;stroke:none"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg></span>${t("withGoogle")}</button>
+        <button class="sbtn" data-p="facebook"><span class="si" style="background:#1877f2;color:#fff;font-weight:900;font-size:20px">f</span>${t("withFacebook")}</button>
+        <button class="sbtn" data-p="x"><span class="si" style="background:#000;color:#fff;font-weight:900">𝕏</span>${t("withX")}</button>
+      </div>
+      <div class="or"><span>${t("orEmail")}</span></div>
       <form id="authForm">
         ${mode === "signup" ? `<label class="field"><span>${t("username")}</span><input name="username" autocomplete="username" required pattern="[a-zA-Z0-9._]{3,24}" placeholder="neon.kaito"><small class="muted">${t("usernameHint")}</small></label>` : ""}
         <label class="field"><span>${t("email")}</span><input name="email" type="email" autocomplete="email" required></label>
@@ -64,6 +72,15 @@ function openAuth(mode = "login") {
     </div>`;
     m.querySelector("[data-x]").onclick = () => (m.hidden = true);
     m.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { mode = b.dataset.m; render(); }));
+    m.querySelectorAll("[data-p]").forEach((b) => (b.onclick = async () => {
+      const p = b.dataset.p;
+      const cfg = await authSettings();
+      if (!cfg[p]) return toast(t("providerOff"));
+      if (p === "phone") return phoneLogin(m);
+      const redirectTo = inApp ? "mbook://auth" : location.origin + location.pathname;
+      const { error } = await sb.auth.signInWithOAuth({ provider: p, options: { redirectTo } });
+      if (error) toast(error.message);
+    }));
     const f = m.querySelector("#authForm");
     const err = m.querySelector("#authErr");
     m.querySelector("[data-forgot]")?.addEventListener("click", async () => {
@@ -99,6 +116,62 @@ function openAuth(mode = "login") {
     };
   };
   render();
+}
+
+function phoneLogin(m) {
+  let phone = "";
+  m.innerHTML = `<div class="box"><button class="close" data-x>${ICON.close}</button><h2 style="margin-top:0">📱 ${t("withPhone")}</h2>
+    <form id="pf"><label class="field"><span>${t("phoneNr")}</span><input id="pn" type="tel" inputmode="tel" autocomplete="tel" placeholder="+355 69 123 4567" required></label>
+      <div id="codeBox" hidden><label class="field"><span>${t("smsCode")}</span><input id="pc" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"></label></div>
+      <div class="err" id="pe"></div><button class="btn primary block" id="pb">${t("sendCode")}</button></form></div>`;
+  m.querySelector("[data-x]").onclick = () => (m.hidden = true);
+  const err = m.querySelector("#pe"), btn = m.querySelector("#pb");
+  m.querySelector("#pf").onsubmit = async (e) => {
+    e.preventDefault();
+    err.textContent = "";
+    btn.disabled = true;
+    try {
+      if (!phone) {
+        const nr = m.querySelector("#pn").value.replace(/[^\d+]/g, "");
+        if (!/^\+\d{8,15}$/.test(nr)) throw new Error(t("phoneHint"));
+        const { error } = await sb.auth.signInWithOtp({ phone: nr });
+        if (error) throw error;
+        phone = nr;
+        m.querySelector("#pn").disabled = true;
+        m.querySelector("#codeBox").hidden = false;
+        btn.textContent = t("go");
+        m.querySelector("#pc").focus();
+      } else {
+        const { error } = await sb.auth.verifyOtp({ phone, token: m.querySelector("#pc").value.trim(), type: "sms" });
+        if (error) throw error;
+        m.hidden = true;
+      }
+    } catch (ex) {
+      err.textContent = ex.message || String(ex);
+    } finally {
+      btn.disabled = false;
+    }
+  };
+}
+/** after Google / Facebook / X: take the name and photo from that account the first time */
+async function fillFromSocial() {
+  const meta = S.session?.user?.user_metadata || {};
+  if (!S.me) return;
+  const upd = {};
+  const pic = meta.avatar_url || meta.picture;
+  if (!S.me.avatar_url && pic) upd.avatar_url = pic;
+  const name = meta.full_name || meta.name;
+  if (name && (!S.me.display_name || S.me.display_name === S.me.username)) upd.display_name = String(name).slice(0, 40);
+  if (/^user[0-9a-f]{8}$/.test(S.me.username)) {
+    const base = String(meta.user_name || meta.preferred_username || name || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9._]/g, "").slice(0, 18);
+    if (base.length >= 3) {
+      const taken = await sb.from("profiles").select("id").eq("username", base).maybeSingle();
+      upd.username = taken.data ? base + Math.floor(Math.random() * 900 + 100) : base;
+    }
+  }
+  if (!Object.keys(upd).length) return;
+  const { error } = await sb.from("profiles").update(upd).eq("id", S.me.id);
+  if (!error) Object.assign(S.me, upd);
 }
 
 /* ------------------------------------------------------------------ data */

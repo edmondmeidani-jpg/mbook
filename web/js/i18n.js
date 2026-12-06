@@ -63,6 +63,7 @@ const T = {
 
 const X = {
   en: {
+    withPhone: "Continue with phone", withGoogle: "Continue with Google", withFacebook: "Continue with Facebook", withX: "Continue with X (Twitter)", orEmail: "or with e-mail", providerOff: "This login is not switched on yet.", phoneNr: "Phone number (with country code)", smsCode: "Code from the SMS", sendCode: "Send code", phoneHint: "Write the number with the country code, e.g. +355 69 123 4567",
     home: "Home", discover: "Discover", inbox: "Inbox", profile: "Profile", create: "Create", foryou: "For You", following: "Following",
     messages: "Messages", notifications: "Notifications", market: "Mbook Market", wallet: "Wallet & Coins", gifts: "Gifts", friends: "Friends",
     savedNav: "Saved", settings: "Settings", tagline: "Connect, Share, Live, Earn", coins: "Coins", lightMode: "Light mode",
@@ -91,6 +92,7 @@ const X = {
     website: "Website", liked: "Liked", giftsStat: "Gifts", seeAll: "See all", comingSoon: "Coming soon",
   },
   sq: {
+    withPhone: "Vazhdo me numër telefoni", withGoogle: "Vazhdo me Google", withFacebook: "Vazhdo me Facebook", withX: "Vazhdo me X (Twitter)", orEmail: "ose me email", providerOff: "Kjo mënyrë hyrjeje nuk është aktivizuar ende.", phoneNr: "Numri i telefonit (me prefiksin e shtetit)", smsCode: "Kodi nga SMS", sendCode: "Dërgo kodin", phoneHint: "Shkruaje numrin me prefiksin e shtetit, p.sh. +355 69 123 4567",
     home: "Kryefaqja", discover: "Zbulo", inbox: "Mesazhe", profile: "Profili", create: "Krijo", foryou: "Për Ty", following: "Ndjekjet",
     messages: "Mesazhet", notifications: "Njoftimet", market: "Mbook Market", wallet: "Portofoli & Monedha", gifts: "Dhuratat", friends: "Shokët",
     savedNav: "Të ruajtura", settings: "Cilësimet", tagline: "Lidhu, Ndaj, Jeto, Fito", coins: "Monedha", lightMode: "Modaliteti i çelët",
@@ -119,6 +121,7 @@ const X = {
     website: "Faqja web", liked: "Pëlqyer", giftsStat: "Dhurata", seeAll: "Shiko të gjitha", comingSoon: "Së shpejti",
   },
   fr: {
+    withPhone: "Continuer avec le téléphone", withGoogle: "Continuer avec Google", withFacebook: "Continuer avec Facebook", withX: "Continuer avec X (Twitter)", orEmail: "ou par e-mail", providerOff: "Cette connexion n'est pas encore activée.", phoneNr: "Numéro (avec indicatif)", smsCode: "Code reçu par SMS", sendCode: "Envoyer le code", phoneHint: "Écris le numéro avec l'indicatif, ex. +33 6 12 34 56 78",
     home: "Accueil", discover: "Découvrir", inbox: "Messages", profile: "Profil", create: "Créer", foryou: "Pour toi", following: "Abonnements",
     messages: "Messages", notifications: "Notifications", market: "Mbook Market", wallet: "Portefeuille & pièces", gifts: "Cadeaux", friends: "Amis",
     savedNav: "Enregistrés", settings: "Paramètres", tagline: "Connecte, partage, vis, gagne", coins: "Pièces", lightMode: "Mode clair",

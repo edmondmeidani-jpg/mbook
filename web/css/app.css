@@ -393,3 +393,10 @@ body.light .gtile { background: var(--panel); }
 .radar .me .avatar { width: 62px; height: 62px; box-shadow: 0 0 0 3px #3d7bff, 0 0 24px rgba(61,123,255,.8); }
 .radar .fr .avatar { width: 44px; height: 44px; font-size: 16px; box-shadow: 0 0 0 2px #ff4fd8, 0 0 14px rgba(255,79,216,.6); }
 .dist { font-weight: 800; color: #9aa5ff; }
+.social { display: grid; gap: 10px; margin: 16px 0 4px; }
+.sbtn { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 14px; border-radius: 14px; background: var(--panel2); border: 1px solid var(--line2); font-weight: 700; font-size: 15px; }
+.sbtn:first-child { background: linear-gradient(90deg, rgba(61,123,255,.35), rgba(139,77,255,.35)); }
+.si { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; font-size: 16px; }
+.or { display: flex; align-items: center; gap: 10px; color: var(--dim); font-size: 13px; margin: 14px 0 4px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line2); }
+.modal .seg { margin-top: 10px; }

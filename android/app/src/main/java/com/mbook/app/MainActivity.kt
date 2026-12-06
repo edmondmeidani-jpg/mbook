@@ -81,7 +81,9 @@ class MainActivity : Activity() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val u = request.url
                 // Mbook and Supabase (login e-mails) stay inside; everything else opens in the browser / other apps
-                if (u.host == "edmondmeidani-jpg.github.io" || (u.host ?: "").endsWith("supabase.co")) return false
+                // Google / Facebook / X refuse logins inside apps: open them in the browser, they come back on mbook://auth
+                val social = (u.path ?: "").contains("/auth/v1/authorize")
+                if (!social && (u.host == "edmondmeidani-jpg.github.io" || (u.host ?: "").endsWith("supabase.co"))) return false
                 runCatching { startActivity(Intent(Intent.ACTION_VIEW, u)) }
                 return true
             }
@@ -162,12 +164,22 @@ class MainActivity : Activity() {
         web.webChromeClient = chrome
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
-        else web.loadUrl(intent?.data?.toString()?.takeIf { it.startsWith(HOME) } ?: HOME)
+        else web.loadUrl(target(intent) ?: HOME)
+    }
+
+    /** a link that should open inside Mbook: an Mbook page, or the end of a social login */
+    private fun target(i: Intent?): String? {
+        val d = i?.data ?: return null
+        if (d.scheme == "mbook" && d.host == "auth") {
+            val frag = d.encodedFragment ?: d.encodedQuery ?: return HOME
+            return HOME + "?login=" + System.currentTimeMillis() + "#" + frag
+        }
+        return d.toString().takeIf { it.startsWith(HOME) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.data?.toString()?.takeIf { it.startsWith(HOME) }?.let { web.loadUrl(it) }
+        target(intent)?.let { web.loadUrl(it) }
     }
 
     @Deprecated("Deprecated in Java")

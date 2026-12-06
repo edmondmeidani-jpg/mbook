@@ -31,6 +31,17 @@ export const ago = (d) => {
   if (s < 86400) return Math.floor(s / 3600) + " " + t("h");
   return Math.floor(s / 86400) + " " + t("d");
 };
+let authCfg = null;
+/** which login methods are switched on in Supabase (Google, Facebook, X, phone) */
+export async function authSettings() {
+  if (authCfg) return authCfg;
+  try {
+    const r = await fetch(SUPABASE_URL + "/auth/v1/settings", { headers: { apikey: SUPABASE_KEY } });
+    authCfg = (await r.json()).external || {};
+  } catch { authCfg = {}; }
+  return authCfg;
+}
+export const inApp = /MbookApp/.test(navigator.userAgent);
 export const uid = () => S.session?.user?.id || null;
 
 const P = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;

@@ -34,6 +34,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="edmondmeidani-jpg.github.io" android:pathPrefix="/mbook" />
             </intent-filter>
+            <!-- back from Google / Facebook / X login -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="mbook" android:host="auth" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>
