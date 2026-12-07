@@ -10,13 +10,13 @@ export { preload3d };
 const can3d = webglOk();
 
 // glossy 3D pictures of the gifts (Fluent Emoji 3D, MIT licence – img/gifts/LICENSE-fluentui-emoji.txt)
-const IMG = new Set(["wolf", "whale", "gorilla", "dragon", "rose", "pirate", "heart", "letter", "balloon", "choco", "flyheart", "teddy", "cupid", "bouquet", "music", "globe",
-  "star", "pearl", "fireworks", "diamond", "money", "ring", "rocket", "crown", "planet", "unicorn", "galaxy", "jet", "lion", "car", "yacht", "castle"]);
+// every gift has its picture in img/gifts/<id>.webp; if one is missing, its emoji is shown
+const IMG = { has: () => true };
 /** The gift's picture (or its emoji when there is no picture). */
 export function gImg(g, cls = "") {
   if (!g) return "";
   return IMG.has(g.id)
-    ? `<img class="gimg ${cls}" src="img/gifts/${g.id}.webp" alt="${esc(g.emoji)}" draggable="false" loading="eager">`
+    ? `<img class="gimg ${cls}" src="img/gifts/${g.id}.webp" alt="${esc(g.emoji)}" draggable="false" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'gemo',textContent:this.alt}))">`
     : `<span class="gemo ${cls}">${g.emoji}</span>`;
 }
 const shine = (g) => (IMG.has(g.id) ? `<i class="shine" style="--m:url(img/gifts/${g.id}.webp)"></i>` : "");

@@ -99,8 +99,8 @@ function newChatSheet() {
 }
 
 async function notifList(box) {
-  const filters = [["all", "all"], ["like", "likesF"], ["comment", "commentsF"], ["follow", "followsF"], ["gift", "giftsF"]];
-  box.innerHTML = `<div class="pills">${filters.map(([k, l], i) => `<button data-f="${k}" class="${i ? "" : "on"}">${t(l)}</button>`).join("")}</div><div id="nl"><div class="spinner"></div></div>`;
+  const filters = [["all", "all", "home"], ["like", "likesF", "heart"], ["comment", "commentsF", "comment"], ["follow", "followsF", "users"], ["gift", "giftsF", "gift"]];
+  box.innerHTML = `<div class="nfil">${filters.map(([k, l, ic], i) => `<button data-f="${k}" class="${i ? "" : "on"}"><span class="c">${ICON[ic] || ""}</span>${t(l)}</button>`).join("")}</div><div id="nl"><div class="spinner"></div></div>`;
   const me = uid();
   const [{ data }] = await Promise.all([
     sb.from("notifications").select("*, actor:profiles!notifications_actor_id_fkey(id, username, avatar_url, verified), video:videos(id, poster_url, url)")
@@ -189,9 +189,9 @@ function linkify(s) {
 }
 
 /* ------------------------------------------------------------------ gifts */
-const CATS = ["all", "love", "fun", "luxury", "special"];
-const PAGE_CATS = ["all", "new", "popular", "love", "luxury", "fun", "special"];
-const POPULAR = new Set(["rose", "heart", "teddy", "diamond", "rocket", "crown", "lion", "car", "castle", "wolf"]);
+const CATS = ["all", "pirates", "royal", "magic", "warriors", "animals", "luxury", "love"];
+const PAGE_CATS = ["all", "new", "popular", "pirates", "royal", "magic", "warriors", "animals", "luxury", "love"];
+const POPULAR = new Set(["rose", "heart", "teddy", "kiss", "pirate", "coin", "diamond", "crown", "rocket", "lion", "car", "castle", "wolf", "dragon", "unicorn", "galaxy"]);
 function giftGrid(list, sel) {
   return `<div class="ggrid">${list.map((g) => `<button class="gtile ${sel === g.id ? "sel" : ""}" data-g="${g.id}"><span class="e">${gImg(g)}</span><b>${esc(g.name)}</b><small>${coinHtml(g.price)}</small></button>`).join("")}</div>`;
 }

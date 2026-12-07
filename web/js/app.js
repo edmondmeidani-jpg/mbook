@@ -5,6 +5,7 @@ import {
   errText, publicUrl, uploadWithProgress, imageJpeg, uid, openChatWith, authSettings, inApp,
 } from "./core.js";
 import { pagePremium } from "./premium.js";
+import { gImg } from "./gifts.js";
 import { pageInbox, pageChat, openGiftSheet, pageGifts, pageWallet, pageSettings, pageStorage, refreshBadge, watchInbox } from "./social.js";
 import { pageLives, pageLive, pageGoLive, stopLive } from "./live.js";
 import { pageMarket, pageListing, pageSell } from "./market.js";
@@ -211,7 +212,7 @@ function slideHtml(v) {
       <button data-act="comments">${ICON.comment}<span>${num(v.comments_count)}</span></button>
       <button data-act="share">${ICON.share}<span>${num(v.shares_count)}</span></button>
       <button data-act="save" class="${S.saved.has(v.id) ? "on-save" : ""}">${ICON.save}<span>${num(v.saves_count)}</span></button>
-      ${mine ? "" : `<button data-act="gift"><span class="giftb">🎁</span></button>`}
+      ${mine ? "" : `<button data-act="gift"><span class="giftb">${gImg({ id: "giftbox", emoji: "🎁" })}</span></button>`}
     </div>
     <div class="info">
       <div class="author">
@@ -436,9 +437,9 @@ function menuHtml() {
     }).join("")}
     <a class="card prem-card" href="#/premium"><span class="pc-ic">${ICON.crown}</span><div><b>Mbook Premium</b><small>${t("goPremium")}</small></div></a>
     ${S.me ? `<a class="card coins-card" href="#/wallet"><span class="coin">◎</span><div><b>${(S.me.coins ?? 0).toLocaleString("en-US")}</b><small>${t("coins")}</small></div><span class="add">${ICON.plus}</span></a>` : `<button class="btn primary block" data-login style="margin-top:10px">${t("login")}</button>`}
-    <div class="card" style="margin-top:10px;padding:4px 4px">
-      <button class="srow" data-light>${ICON.sun}<span class="grow">${t("lightMode")}</span><span class="toggle ${document.body.classList.contains("light") ? "on" : ""}"></span></button>
-      <button class="srow" data-lang>${ICON.globe}<span class="grow">${LANGS[getLang()]}</span><span class="chev">${ICON.chev}</span></button>
+    <div class="card side-row">
+      <button data-light>${document.body.classList.contains("light") ? ICON.sun : ICON.moon}<span>${document.body.classList.contains("light") ? t("lightL") : t("darkL")}</span></button>
+      <button data-lang>${ICON.globe}<span>${LANGS[getLang()]}</span></button>
     </div>`;
 }
 function wireMenu(root, onPick) {
@@ -683,10 +684,11 @@ async function pageProfile(username, tab = "v") {
   const site = (p.website || "").trim();
   view().innerHTML = `<div class="page"><div class="ptitle">${mine ? `<a class="r hbtn" href="#/settings">${ICON.gear}</a>` : `<button class="l hbtn" onclick="history.back()">${ICON.back}</button>`}${t("profile").toUpperCase()}</div>
     <div class="prof">
-      <div class="top"><div class="ring">${avatarHtml(p)}</div>
+      <div class="pcover" style="${p.cover_url ? `background-image:url('${esc(p.cover_url)}')` : ""}"><i></i><i></i><i></i></div>
+      <div class="top"><div class="ring">${avatarHtml(p)}${mine ? `<span class="plus" id="edit2">+</span>` : ""}</div>
         <div style="min-width:0"><div class="name">${esc(p.display_name || p.username)} ${p.verified ? verifiedBadge : ""}</div><div class="handle">@${esc(p.username)}</div></div></div>
       <div class="acts">
-        ${mine ? `<button class="btn primary" id="edit">${t("editProfile")}</button><a class="btn" href="#/wallet">${coinHtml(S.me?.coins ?? p.coins ?? 0)}</a>`
+        ${mine ? `<button class="btn grow" id="edit">${t("editProfile")}</button><a class="btn sq" href="#/wallet" title="${t("wallet")}">${ICON.wallet}</a><button class="btn sq" id="shp" title="Share">${ICON.share}</button>`
                : `<button class="btn ${following ? "" : "primary"}" id="fol">${following ? t("followingBtn") : t("follow")}</button><button class="btn" id="msg">${t("message")}</button><button class="btn sq" id="gift">🎁</button>`}
       </div>
       <div class="stats"><div><b>${num(s.following)}</b><span>${t("followingCount")}</span></div><div><b>${num(s.followers)}</b><span>${t("followers")}</span></div><div><b>${num(s.likes)}</b><span>${t("likes")}</span></div><div><b>${num(p.gifts_received || 0)}</b><span>${t("giftsStat")}</span></div></div>
@@ -712,6 +714,11 @@ async function pageProfile(username, tab = "v") {
   $("#msg")?.addEventListener("click", () => openChatWith(p.id));
   $("#gift")?.addEventListener("click", () => openGiftSheet(p, null));
   $("#edit")?.addEventListener("click", () => openEditProfile(p));
+  $("#edit2")?.addEventListener("click", () => openEditProfile(p));
+  $("#shp")?.addEventListener("click", async () => {
+    const url = location.origin + location.pathname + "#/u/" + p.username;
+    try { if (navigator.share) await navigator.share({ title: "Mbook", url }); else { await navigator.clipboard.writeText(url); toast(t("linkCopied")); } } catch { /* closed */ }
+  });
 }
 function openEditProfile(p) {
   const m = $("#modal");
@@ -788,7 +795,7 @@ function route() {
   if (a === "wallet") { setChrome("wallet"); return pageWallet(); }
   if (a === "gifts") { setChrome("gifts"); return pageGifts(); }
   if (a === "premium") { setChrome("profile"); return pagePremium(); }
-  if (a === "demo") { setChrome("gifts"); return pageDemo(b || "video"); }
+  if (a === "demo") { setChrome((b || "video") === "video" ? "home" : "gifts"); return pageDemo(b || "video"); }
   if (a === "friends") { setChrome("friends"); return pageFriends(); }
   if (a === "settings") { setChrome("settings"); return pageSettings(); }
   if (a === "storage") { setChrome("settings"); return pageStorage(); }
