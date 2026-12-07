@@ -4,7 +4,7 @@ import {
   sb, S, hooks, t, $, $$, view, esc, num, ago, ICON, verifiedBadge, coinHtml, avatarHtml, toast, requireLogin, loginWall, errText,
   uid, loadGifts, giftById, giftBurst, openSheet, openChatWith,
 } from "./core.js";
-import { giftFx, showCombo, tierOf, preload3d, gImg } from "./gifts.js";
+import { giftFx, showCombo, tierOf, preload3d, gImg, warmVideo, videoOf } from "./gifts.js";
 
 /* ------------------------------------------------------------------ badge + live inbox */
 export async function refreshBadge() {
@@ -256,6 +256,7 @@ export async function openGiftSheet(profile, videoId, onSent) {
       <span class="e">${gImg(g)}</span><small>${coinHtml(g.price)}</small>${tierOf(g) > 1 ? '<i class="b3d">3D</i>' : ""}</button>`).join("");
     box.querySelectorAll("[data-g]").forEach((c) => (c.onclick = () => {
       sel = c.dataset.g;
+      warmVideo(videoOf(giftById(sel))); // its clip starts at once when sent
       box.querySelectorAll("[data-g]").forEach((x) => x.classList.toggle("sel", x === c));
       stageDraw();
     }));

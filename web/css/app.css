@@ -645,3 +645,15 @@ body.light .gtile { background: var(--panel); }
 .plan i { position: absolute; top: -10px; right: 10px; font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #ffd84d; color: #1a1000; }
 .srow.tg small { display: block; }
 .prem-card, .prem-card * { text-decoration: none; color: inherit; }
+
+/* ---------- video gifts ---------- */
+.gvideo { position: absolute; inset: 0; display: grid; place-items: center; animation: gsIn .3s ease-out both; }
+.gvideo.out { animation: gsOut .4s ease-in forwards; }
+.gvideo video, .gvideo canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gvideo.screen video { mix-blend-mode: screen; }
+.gvideo.sbs video { opacity: 0; }
+.gvideo .card { position: absolute; left: 50%; top: 12%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px;
+  border-radius: 16px; background: rgba(10,8,34,.8); border: 1px solid rgba(255,216,77,.55); white-space: nowrap; z-index: 2; animation: gcard .6s .3s cubic-bezier(.2,1.4,.4,1) both; }
+.gvideo .card .gb-av { width: 38px; height: 38px; font-size: 16px; }
+.gvideo .card > span:nth-child(2) { display: flex; flex-direction: column; line-height: 1.2; }
+.gvideo .card small { font-size: 12.5px; color: var(--dim); }

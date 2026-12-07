@@ -3,6 +3,8 @@
 import { esc, t } from "./core.js";
 import { HAS3D, webglOk, play3d, preload3d } from "./gifts3d.js";
 import { CINE, playCine } from "./cinefx.js";
+import { videoOf, playGiftVideo, warmVideo } from "./giftvideo.js";
+export { warmVideo, videoOf };
 export { preload3d };
 
 const can3d = webglOk();
@@ -233,6 +235,16 @@ function can3dFailed(g, from) {
 export function giftFx(g, from = {}, count = 1) {
   if (!g) return;
   const tier = localStorage.getItem("mbook.nofx") ? 1 : tierOf(g);
+  // a gift with its own animation clip: the clip, full screen (falls back to the drawn effect if it cannot play)
+  if (tier > 1 && videoOf(g) && !reduced) {
+    queue3d(async () => {
+      const card = `<span class="gb-av">${avatar(from)}</span><span><b>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></span>`;
+      try { await playGiftVideo(g, stage(), card); }
+      catch { if (tier === 3) scene(g, from); else pop2d(g); }
+    });
+    if (tier < 3) banner(g, from, count);
+    return;
+  }
   // big gifts have their own name card in the scene
   if (tier < 3) banner(g, from, count);
   if (tier === 2) pop(g);
