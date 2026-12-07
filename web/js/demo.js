@@ -43,12 +43,12 @@ export function pageDemo(tab = "video") {
         <button data-like>${ICON.heart}<span>24.6K</span></button>
         <button>${ICON.comment}<span>1,204</span></button>
         <button>${ICON.share}<span>532</span></button>
-        <button>${ICON.save}<span>411</span></button>
         <button data-gift><span class="giftb">${gImg({ id: "giftbox", emoji: "🎁" })}</span></button>
       </div>
-      <div class="info"><div class="author"><span class="uname">@${HOST.username} ✓</span><button class="follow-btn">${t("follow")}</button></div>
-        <p class="caption">${esc(t("demoCaption"))} <span class="tag">#mbook</span> <span class="tag">#gifts</span></p>
-        <div class="sound">${ICON.note}<span>${t("original")} – Mbook</span></div></div></section></div>`;
+      <div class="info"><span class="uname">@${HOST.username} ✓</span>
+        <p class="caption">${esc(t("demoCaption"))}</p><p class="caption tags"><span class="tag">#mbook</span> <span class="tag">#gifts</span></p>
+        <div class="sound">${ICON.note}<span>${t("original")} – Mbook</span></div></div>
+      <div class="disc">${hexAv(HOST.username)}</div></section></div>`;
     body.querySelector("[data-gift]").onclick = () => gift();
     body.querySelector("[data-like]").onclick = (e) => e.currentTarget.classList.toggle("on-like");
   }

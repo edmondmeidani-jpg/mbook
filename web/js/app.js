@@ -3,6 +3,7 @@ import { LANGS, getLang, setLang } from "./i18n.js";
 import {
   sb, S, hooks, configured, t, $, $$, view, esc, num, ago, ICON, verifiedBadge, coinHtml, avatarHtml, toast, requireLogin, loginWall,
   errText, publicUrl, uploadWithProgress, imageJpeg, uid, openChatWith, authSettings, inApp,
+  openSheet,
 } from "./core.js";
 import { pagePremium } from "./premium.js";
 import { gImg } from "./gifts.js";
@@ -202,6 +203,11 @@ function slideHtml(v) {
   const p = v.profiles || {};
   const mine = S.session && p.id === S.session.user.id;
   const following = S.followingIds.has(p.id);
+  // caption text on one line, its #tags on the next (as in the design)
+  const cap = String(v.caption || "");
+  const tagsAt = cap.search(/(\s#[\p{L}\p{N}_]+)+\s*$/u);
+  const text = tagsAt > 0 ? cap.slice(0, tagsAt) : cap.startsWith("#") ? "" : cap;
+  const tags = tagsAt > 0 ? cap.slice(tagsAt).trim() : cap.startsWith("#") ? cap : "";
   return `<section class="slide" data-id="${v.id}" data-user="${p.id}">
     <video src="${esc(v.url)}" ${v.poster_url ? `poster="${esc(v.poster_url)}"` : ""} playsinline webkit-playsinline loop preload="${localStorage.getItem("mbook.saver") ? "none" : "metadata"}"></video>
     <div class="shade"></div>
@@ -211,17 +217,15 @@ function slideHtml(v) {
       <button data-act="like" class="${S.liked.has(v.id) ? "on-like" : ""}">${ICON.heart}<span>${num(v.likes_count)}</span></button>
       <button data-act="comments">${ICON.comment}<span>${num(v.comments_count)}</span></button>
       <button data-act="share">${ICON.share}<span>${num(v.shares_count)}</span></button>
-      <button data-act="save" class="${S.saved.has(v.id) ? "on-save" : ""}">${ICON.save}<span>${num(v.saves_count)}</span></button>
       ${mine ? "" : `<button data-act="gift"><span class="giftb">${gImg({ id: "giftbox", emoji: "🎁" })}</span></button>`}
     </div>
     <div class="info">
-      <div class="author">
-        <a href="#/u/${esc(p.username)}" class="uname">@${esc(p.username)} ${p.verified ? verifiedBadge : ""}</a>
-        ${mine ? "" : `<button class="follow-btn ${following ? "done" : ""}" data-act="follow">${following ? t("followingBtn") : t("follow")}</button>`}
-      </div>
-      ${v.caption ? `<p class="caption">${captionHtml(v.caption)}</p>` : ""}
+      <a href="#/u/${esc(p.username)}" class="uname">@${esc(p.username)} ${p.verified ? verifiedBadge : ""}</a>
+      ${text ? `<p class="caption">${captionHtml(text)}</p>` : ""}
+      ${tags ? `<p class="caption tags">${captionHtml(tags)}</p>` : ""}
       <div class="sound">${ICON.note}<span>${esc(v.sound || t("original") + " – Mbook")}</span></div>
     </div>
+    <div class="disc">${avatarHtml(p)}</div>
   </section>`;
 }
 function captionHtml(c) {
@@ -354,18 +358,25 @@ async function toggleSave(el, v) {
   const me = uid();
   const on = !S.saved.has(v.id);
   on ? S.saved.add(v.id) : S.saved.delete(v.id);
-  bump(el, "save", v.saves_count, on ? 1 : -1, on, "on-save");
+  if (el?.querySelector('[data-act="save"]')) bump(el, "save", v.saves_count, on ? 1 : -1, on, "on-save");
   const r = on ? await sb.from("saves").insert({ user_id: me, video_id: v.id }) : await sb.from("saves").delete().eq("user_id", me).eq("video_id", v.id);
   if (r.error && !String(r.error.message).includes("duplicate")) toast(r.error.message);
 }
-async function share(v, el) {
+function share(v, el) {
   const url = location.origin + location.pathname + "#/v/" + v.id;
-  try {
-    if (navigator.share) await navigator.share({ title: "Mbook", text: v.caption || "Mbook", url });
-    else { await navigator.clipboard.writeText(url); toast(t("linkCopied")); }
-    sb?.rpc("add_share", { vid: v.id }).then(() => {}, () => {});
-    if (el) bump(el, "share", v.shares_count, 1);
-  } catch {}
+  const saved = S.saved.has(v.id);
+  const { box, close } = openSheet(t("shareT"), `<div class="sharerow">
+    <button data-s="send">${ICON.share}<span>${t("shareT")}</span></button>
+    <button data-s="copy">${ICON.link}<span>${t("copyLink")}</span></button>
+    <button data-s="save" class="${saved ? "on" : ""}">${ICON.save}<span>${saved ? t("savedL") : t("saveL")}</span></button>
+  </div>`);
+  const counted = () => { sb?.rpc("add_share", { vid: v.id }).then(() => {}, () => {}); if (el) bump(el, "share", v.shares_count, 1); };
+  box.querySelector('[data-s="send"]').onclick = async () => {
+    close();
+    try { if (navigator.share) { await navigator.share({ title: "Mbook", text: v.caption || "Mbook", url }); counted(); } else { await navigator.clipboard.writeText(url); toast(t("linkCopied")); counted(); } } catch {}
+  };
+  box.querySelector('[data-s="copy"]').onclick = async () => { close(); try { await navigator.clipboard.writeText(url); toast(t("linkCopied")); counted(); } catch {} };
+  box.querySelector('[data-s="save"]').onclick = () => { close(); toggleSave(el, v); toast(S.saved.has(v.id) ? t("savedL") : t("unsavedL")); };
 }
 export async function toggleFollow(userId, btn) {
   if (!requireLogin() || !userId) return;
@@ -682,16 +693,20 @@ async function pageProfile(username, tab = "v") {
   const s = (st && st[0]) || { followers: 0, following: 0, likes: 0 };
   const following = S.followingIds.has(p.id);
   const site = (p.website || "").trim();
-  view().innerHTML = `<div class="page"><div class="ptitle">${mine ? `<a class="r hbtn" href="#/settings">${ICON.gear}</a>` : `<button class="l hbtn" onclick="history.back()">${ICON.back}</button>`}${t("profile").toUpperCase()}</div>
+  // comments on this person's videos, for the 4th number (as in the design)
+  const comments = (vids || []).reduce((n, v) => n + (v.comments_count || 0), 0);
+  view().innerHTML = `<div class="page profpage">
     <div class="prof">
-      <div class="pcover" style="${p.cover_url ? `background-image:url('${esc(p.cover_url)}')` : ""}"><i></i><i></i><i></i></div>
+      <div class="pcover" style="${p.cover_url ? `background-image:url('${esc(p.cover_url)}')` : ""}"><i></i><i></i><i></i>
+        <div class="pbar"><button class="hbtn glass" onclick="history.back()">${ICON.back}</button>
+          ${mine ? `<a class="hbtn glass" href="#/settings" aria-label="${t("settings")}"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></a>` : `<button class="hbtn glass" id="more">${ICON.dots || "⋯"}</button>`}</div></div>
       <div class="top"><div class="ring">${avatarHtml(p)}${mine ? `<span class="plus" id="edit2">+</span>` : ""}</div>
         <div style="min-width:0"><div class="name">${esc(p.display_name || p.username)} ${p.verified ? verifiedBadge : ""}</div><div class="handle">@${esc(p.username)}</div></div></div>
       <div class="acts">
         ${mine ? `<button class="btn grow" id="edit">${t("editProfile")}</button><a class="btn sq" href="#/wallet" title="${t("wallet")}">${ICON.wallet}</a><button class="btn sq" id="shp" title="Share">${ICON.share}</button>`
-               : `<button class="btn ${following ? "" : "primary"}" id="fol">${following ? t("followingBtn") : t("follow")}</button><button class="btn" id="msg">${t("message")}</button><button class="btn sq" id="gift">🎁</button>`}
+               : `<button class="btn grow ${following ? "" : "primary"}" id="fol">${following ? t("followingBtn") : t("follow")}</button><button class="btn grow" id="msg">${t("message")}</button><button class="btn sq" id="gift" title="${t("sendGift")}">${ICON.gift}</button>`}
       </div>
-      <div class="stats"><div><b>${num(s.following)}</b><span>${t("followingCount")}</span></div><div><b>${num(s.followers)}</b><span>${t("followers")}</span></div><div><b>${num(s.likes)}</b><span>${t("likes")}</span></div><div><b>${num(p.gifts_received || 0)}</b><span>${t("giftsStat")}</span></div></div>
+      <div class="stats"><div><b>${num(s.following)}</b><span>${t("followingCount")}</span></div><div><b>${num(s.followers)}</b><span>${t("followers")}</span></div><div><b>${num(s.likes)}</b><span>${t("likes")}</span></div><div><b>${num(comments)}</b><span>${t("commentsStat")}</span></div></div>
       ${p.bio ? `<div class="bio">${esc(p.bio)}</div>` : ""}
       ${site ? `<a class="web" href="${esc(/^https?:\/\//.test(site) ? site : "https://" + site)}" target="_blank" rel="noopener nofollow">${ICON.link}${esc(site.replace(/^https?:\/\//, ""))}</a>` : ""}
     </div>
@@ -715,6 +730,10 @@ async function pageProfile(username, tab = "v") {
   $("#gift")?.addEventListener("click", () => openGiftSheet(p, null));
   $("#edit")?.addEventListener("click", () => openEditProfile(p));
   $("#edit2")?.addEventListener("click", () => openEditProfile(p));
+  $("#more")?.addEventListener("click", async () => {
+    const url = location.origin + location.pathname + "#/u/" + p.username;
+    try { if (navigator.share) await navigator.share({ title: "Mbook", url }); else { await navigator.clipboard.writeText(url); toast(t("linkCopied")); } } catch { /* closed */ }
+  });
   $("#shp")?.addEventListener("click", async () => {
     const url = location.origin + location.pathname + "#/u/" + p.username;
     try { if (navigator.share) await navigator.share({ title: "Mbook", url }); else { await navigator.clipboard.writeText(url); toast(t("linkCopied")); } } catch { /* closed */ }
