@@ -1,6 +1,11 @@
 // Mbook – gift effects in the style of short-video apps: side banners with combo counter for small gifts,
 // a glowing pop for medium gifts and a full-screen scene for big gifts. All drawn here (emoji + canvas), no images.
 import { esc } from "./core.js";
+import { HAS3D, webglOk, play3d, preload3d } from "./gifts3d.js";
+export { preload3d };
+
+const can3d = webglOk();
+const use3d = (g) => can3d && HAS3D.has(g.id);
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const tierOf = (g) => (g.price >= 1000 ? 3 : g.price >= 100 ? 2 : 1);
@@ -114,7 +119,24 @@ function particles(kind, ms, oy = 0.45) {
 }
 
 /* ------------------------------------------------------------------ medium gifts: glowing pop */
+// one 3D gift at a time (one drawing surface), the others wait their turn
+let chain = Promise.resolve();
+function queue3d(job) { chain = chain.then(job, job); return chain; }
+
 function pop(g) {
+  if (use3d(g)) {
+    queue3d(async () => {
+      const wrap = document.createElement("div");
+      wrap.className = "g3dwrap";
+      stage().appendChild(wrap);
+      try { await play3d(g, wrap, false); } catch { pop2d(g); }
+      wrap.remove();
+    });
+    return;
+  }
+  pop2d(g);
+}
+function pop2d(g) {
   const el = document.createElement("div");
   el.className = "gpop " + g.cat;
   el.innerHTML = `<span class="ring"></span><span class="e">${g.emoji}</span>`;
@@ -133,6 +155,7 @@ const bigQueue = [];
 let bigBusy = false;
 
 function scene(g, from) {
+  if (use3d(g)) { queue3d(() => scene3d(g, from)); return; }
   if (bigBusy) { bigQueue.push([g, from]); return; }
   bigBusy = true;
   const m = MOTION[g.id] || "rise";
@@ -155,6 +178,30 @@ function scene(g, from) {
     const n = bigQueue.shift();
     if (n) scene(...n);
   }, 4700);
+}
+
+/** Big gift in 3D: the coloured sky and light rays, the 3D gift, the name card. */
+async function scene3d(g, from) {
+  const el = document.createElement("div");
+  el.className = "gscene is3d " + g.cat;
+  el.innerHTML = `<div class="sky"></div><div class="rays"></div>
+    <div class="card"><span class="gb-av">${avatar(from)}</span><b>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></div>`;
+  stage().appendChild(el);
+  if (g.id === "lion" && navigator.vibrate) navigator.vibrate([60, 40, 120]);
+  try {
+    await play3d(g, el, true);
+  } catch {
+    el.remove();
+    can3dFailed(g, from);
+    return;
+  }
+  el.classList.add("out");
+  await new Promise((r) => setTimeout(r, 450));
+  el.remove();
+}
+function can3dFailed(g, from) {
+  HAS3D.delete(g.id); // this device cannot draw it: the 2D scene from now on
+  scene(g, from);
 }
 
 /**

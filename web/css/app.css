@@ -508,3 +508,6 @@ body.light .gtile { background: var(--panel); }
 .gcombo.out { animation: gsOut .25s forwards; }
 @keyframes gcount { from { stroke-dashoffset: 0 } to { stroke-dashoffset: 289 } }
 @media (prefers-reduced-motion: reduce) { .gscene *, .gpop *, .gbanner { animation-duration: .01s !important; } }
+/* 3D gifts */
+.g3d { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+.g3dwrap { position: absolute; inset: 0; }

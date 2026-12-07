@@ -1,6 +1,6 @@
 // Mbook – LIVE: camera streamed peer-to-peer (WebRTC), signalling + chat + gifts over Supabase Realtime
 import { sb, S, t, $, view, esc, num, ICON, verifiedBadge, avatarHtml, toast, loginWall, errText, uid, giftBurst, giftById, loadGifts } from "./core.js";
-import { giftFx } from "./gifts.js";
+import { giftFx, preload3d } from "./gifts.js";
 import { openGiftSheet } from "./social.js";
 
 const ICE = { iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }, { urls: "stun:stun.cloudflare.com:3478" }] };
@@ -61,6 +61,7 @@ function myName() { return S.me?.username || "guest"; }
 function commonRoom(ch, host, isHost) {
   const send = (payload) => ch.send({ type: "broadcast", event: "sig", payload });
   loadGifts().catch(() => {}); // the catalogue, to show the right effect for gifts others send
+  preload3d();
   $("#lf").onsubmit = (e) => {
     e.preventDefault();
     const text = $("#li").value.trim();

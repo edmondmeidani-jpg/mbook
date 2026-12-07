@@ -4,7 +4,7 @@ import {
   sb, S, hooks, t, $, $$, view, esc, num, ago, ICON, verifiedBadge, coinHtml, avatarHtml, toast, requireLogin, loginWall, errText,
   uid, loadGifts, giftById, giftBurst, openSheet, openChatWith,
 } from "./core.js";
-import { giftFx, showCombo, tierOf } from "./gifts.js";
+import { giftFx, showCombo, tierOf, preload3d } from "./gifts.js";
 
 /* ------------------------------------------------------------------ badge + live inbox */
 export async function refreshBadge() {
@@ -205,6 +205,7 @@ export async function openGiftSheet(profile, videoId, onSent) {
   let gifts;
   try { gifts = await loadGifts(); } catch { gifts = []; }
   if (!gifts.length) return toast(t("needSchema2"));
+  preload3d();
   let cat = "all", sel = null;
   const { box, close } = openSheet(`${t("sendGift")} → @${esc(profile.username)}`, `
     <div class="pills" id="gc">${CATS.map((c) => `<button data-c="${c}" class="${c === cat ? "on" : ""}">${t("cat_" + c)}</button>`).join("")}</div>
