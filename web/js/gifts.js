@@ -1,10 +1,24 @@
 // Mbook – gift effects in the style of short-video apps: side banners with combo counter for small gifts,
 // a glowing pop for medium gifts and a full-screen scene for big gifts. All drawn here (emoji + canvas), no images.
-import { esc } from "./core.js";
+import { esc, t } from "./core.js";
 import { HAS3D, webglOk, play3d, preload3d } from "./gifts3d.js";
 export { preload3d };
 
 const can3d = webglOk();
+
+// glossy 3D pictures of the gifts (Fluent Emoji 3D, MIT licence – img/gifts/LICENSE-fluentui-emoji.txt)
+const IMG = new Set(["rose", "pirate", "heart", "letter", "balloon", "choco", "flyheart", "teddy", "cupid", "bouquet", "music", "globe",
+  "star", "pearl", "fireworks", "diamond", "money", "ring", "rocket", "crown", "planet", "unicorn", "galaxy", "jet", "lion", "car", "yacht", "castle"]);
+/** The gift's picture (or its emoji when there is no picture). */
+export function gImg(g, cls = "") {
+  if (!g) return "";
+  return IMG.has(g.id)
+    ? `<img class="gimg ${cls}" src="img/gifts/${g.id}.webp" alt="${esc(g.emoji)}" draggable="false" loading="eager">`
+    : `<span class="gemo ${cls}">${g.emoji}</span>`;
+}
+const shine = (g) => (IMG.has(g.id) ? `<i class="shine" style="--m:url(img/gifts/${g.id}.webp)"></i>` : "");
+// big gifts whose 3D model is shown; the others use their glossy picture in the full-screen scene
+for (const id of ["lion", "unicorn", "jet", "yacht", "galaxy", "money", "heart", "star", "globe", "pearl", "bouquet", "music", "diamond", "fireworks"]) HAS3D.delete(id);
 const use3d = (g) => can3d && HAS3D.has(g.id);
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -49,7 +63,7 @@ function banner(g, from, count) {
   const el = document.createElement("div");
   el.className = "gbanner t" + tierOf(g);
   el.style.top = (free === 0 ? 17 : 26) + "%";
-  el.innerHTML = `<span class="gb-e">${g.emoji}</span>
+  el.innerHTML = `<span class="gb-e">${gImg(g)}</span>
     <span class="gb-t"><b><span class="gb-av">${avatar(from)}</span>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></span>
     <span class="gb-x">×${count}</span><i class="gb-bar"></i>`;
   stage().appendChild(el);
@@ -140,7 +154,7 @@ function pop(g) {
 function pop2d(g) {
   const el = document.createElement("div");
   el.className = "gpop " + g.cat;
-  el.innerHTML = `<span class="ring"></span><span class="e">${g.emoji}</span>`;
+  el.innerHTML = `<span class="ring"></span><span class="e">${gImg(g)}${shine(g)}</span>`;
   stage().appendChild(el);
   if (!reduced) particles(g.cat, 2200, 0.3);
   setTimeout(() => el.remove(), 2400);
@@ -163,12 +177,12 @@ function scene(g, from) {
   const el = document.createElement("div");
   el.className = "gscene m-" + m + " " + g.cat;
   const rain = m === "rain" ? Array.from({ length: 26 }, (_, i) =>
-    `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * 0.18}s;font-size:${24 + (i % 4) * 10}px">${g.emoji}</i>`).join("") : "";
+    `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * 0.18}s;width:${30 + (i % 4) * 12}px">${gImg(g)}</i>`).join("") : "";
   el.innerHTML = `<div class="sky"></div><div class="rays"></div><svg class="hexr" viewBox="-2 -2 104 104"><polygon points="25,4 75,4 100,50 75,96 25,96 0,50"/></svg><svg class="hexr r2" viewBox="-2 -2 104 104"><polygon points="25,4 75,4 100,50 75,96 25,96 0,50"/></svg>${rain}
     ${m === "rainbow" ? '<div class="rainbow"></div>' : ""}${m === "sail" ? '<div class="waves"></div>' : ""}
     ${m === "drive" ? '<div class="road"></div>' : ""}
-    <div class="hero">${g.emoji}</div>
-    <div class="card"><span class="gb-av">${avatar(from)}</span><span><b>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></span><span class="ce">${g.emoji}</span></div>`;
+    <div class="hero">${gImg(g)}${shine(g)}</div>
+    <div class="card"><span class="gb-av">${avatar(from)}</span><span><b>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></span><span class="ce">${gImg(g)}</span></div>`;
   stage().appendChild(el);
   if (!reduced) particles(g.cat, 4200);
   if (m === "roar" && navigator.vibrate) navigator.vibrate([60, 40, 120]);
@@ -186,7 +200,7 @@ async function scene3d(g, from) {
   const el = document.createElement("div");
   el.className = "gscene is3d " + g.cat;
   el.innerHTML = `<div class="sky"></div><div class="rays"></div><svg class="hexr" viewBox="-2 -2 104 104"><polygon points="25,4 75,4 100,50 75,96 25,96 0,50"/></svg><svg class="hexr r2" viewBox="-2 -2 104 104"><polygon points="25,4 75,4 100,50 75,96 25,96 0,50"/></svg>
-    <div class="card"><span class="gb-av">${avatar(from)}</span><span><b>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></span><span class="ce">${g.emoji}</span></div>`;
+    <div class="card"><span class="gb-av">${avatar(from)}</span><span><b>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></span><span class="ce">${gImg(g)}</span></div>`;
   stage().appendChild(el);
   if (g.id === "lion" && navigator.vibrate) navigator.vibrate([60, 40, 120]);
   try {
@@ -226,7 +240,7 @@ export function showCombo(g, sendAgain) {
   const el = document.createElement("button");
   el.className = "gcombo";
   el.type = "button";
-  el.innerHTML = `<span class="hex">${g.emoji}</span><span class="txt"><small>Përsërit</small><b>×1</b></span><i class="charge"></i>`;
+  el.innerHTML = `<span class="hex">${gImg(g)}</span><span class="txt"><small>${t("repeatG")}</small><b>×1</b></span><i class="charge"></i>`;
   document.getElementById("app").appendChild(el);
   comboEl = el;
   let n = 1, timer = 0, busy = false;

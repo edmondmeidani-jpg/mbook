@@ -4,7 +4,7 @@ import {
   sb, S, hooks, t, $, $$, view, esc, num, ago, ICON, verifiedBadge, coinHtml, avatarHtml, toast, requireLogin, loginWall, errText,
   uid, loadGifts, giftById, giftBurst, openSheet, openChatWith,
 } from "./core.js";
-import { giftFx, showCombo, tierOf, preload3d } from "./gifts.js";
+import { giftFx, showCombo, tierOf, preload3d, gImg } from "./gifts.js";
 
 /* ------------------------------------------------------------------ badge + live inbox */
 export async function refreshBadge() {
@@ -115,7 +115,7 @@ async function notifList(box) {
     nl.innerHTML = list.length ? list.map((n) => {
       const g = n.type === "gift" ? giftById(n.gift_id) : null;
       const what = n.type === "like" ? t("likedYour") : n.type === "comment" ? t("commented") : n.type === "gift" ? t("sentGift") + (g ? " · " + esc(g.name) : "") : t("followedYou");
-      const right = g ? `<span class="gemo">${g.emoji}</span>`
+      const right = g ? `<span class="gemo">${gImg(g)}</span>`
         : n.video ? `<a class="thumb" href="#/v/${n.video.id}" style="${n.video.poster_url ? `background-image:url('${esc(n.video.poster_url)}')` : ""}"></a>`
         : n.type === "follow" && !S.followingIds.has(n.actor?.id) ? `<button class="btn sm" data-fb="${n.actor?.id}">${t("followBack")}</button>` : "";
       return `<div class="notif ${n.read ? "" : "unread"}"><a href="#/u/${esc(n.actor?.username)}">${avatarHtml(n.actor)}</a>
@@ -191,7 +191,7 @@ function linkify(s) {
 /* ------------------------------------------------------------------ gifts */
 const CATS = ["all", "love", "fun", "luxury", "special"];
 function giftGrid(list, sel) {
-  return `<div class="ggrid">${list.map((g) => `<button class="gtile ${sel === g.id ? "sel" : ""}" data-g="${g.id}"><span class="e">${g.emoji}</span><b>${esc(g.name)}</b><small>${coinHtml(g.price)}</small></button>`).join("")}</div>`;
+  return `<div class="ggrid">${list.map((g) => `<button class="gtile ${sel === g.id ? "sel" : ""}" data-g="${g.id}"><span class="e">${gImg(g)}</span><b>${esc(g.name)}</b><small>${coinHtml(g.price)}</small></button>`).join("")}</div>`;
 }
 /** Who I am, for the gift effects (banner / scene name card). */
 export function meFrom() {
@@ -225,7 +225,7 @@ export async function openGiftSheet(profile, videoId, onSent) {
   const tierTxt = (g) => (tierOf(g) === 3 ? "3D · " + t("fx3") : tierOf(g) === 2 ? "3D · " + t("fx2") : t("fx1"));
   const stageDraw = () => {
     const g = giftById(sel);
-    box.querySelector("#gst").innerHTML = `<div class="gs-hex"><span>${g.emoji}</span></div>
+    box.querySelector("#gst").innerHTML = `<div class="gs-hex"><span>${gImg(g)}</span></div>
       <div class="gs-info"><b>${esc(g.name)}</b><small>${tierTxt(g)}</small><span class="gs-price">${coinHtml(g.price * (tierOf(g) === 3 ? 1 : qty))}</span></div>`;
     const big = tierOf(g) === 3;
     box.querySelector("#gq").classList.toggle("off", big);
@@ -251,7 +251,7 @@ export async function openGiftSheet(profile, videoId, onSent) {
   const draw = () => {
     const list = gifts.filter((g) => cat === "all" || g.cat === cat);
     box.querySelector("#gg").innerHTML = list.map((g) => `<button class="gcell ${sel === g.id ? "sel" : ""} t${tierOf(g)}" data-g="${g.id}">
-      <span class="e">${g.emoji}</span><small>${coinHtml(g.price)}</small>${tierOf(g) > 1 ? '<i class="b3d">3D</i>' : ""}</button>`).join("");
+      <span class="e">${gImg(g)}</span><small>${coinHtml(g.price)}</small>${tierOf(g) > 1 ? '<i class="b3d">3D</i>' : ""}</button>`).join("");
     box.querySelectorAll("[data-g]").forEach((c) => (c.onclick = () => {
       sel = c.dataset.g;
       box.querySelectorAll("[data-g]").forEach((x) => x.classList.toggle("sel", x === c));
