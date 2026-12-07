@@ -72,10 +72,19 @@ function openAuth(mode = "login") {
     </div>`;
     m.querySelector("[data-x]").onclick = () => (m.hidden = true);
     m.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { mode = b.dataset.m; render(); }));
+    // only the ways of logging in that are switched on in Supabase are shown
+    const on = (cfg, p) => (p === "x" ? cfg.x || cfg.twitter : cfg[p]);
+    authSettings().then((cfg) => {
+      if (!Object.keys(cfg).length) return; // settings not reachable: keep every button
+      let shown = 0;
+      m.querySelectorAll("[data-p]").forEach((b) => { const v = !!on(cfg, b.dataset.p); b.hidden = !v; shown += v; });
+      if (!shown) { m.querySelector(".social")?.setAttribute("hidden", ""); m.querySelector(".or")?.setAttribute("hidden", ""); }
+    });
     m.querySelectorAll("[data-p]").forEach((b) => (b.onclick = async () => {
-      const p = b.dataset.p;
+      let p = b.dataset.p;
       const cfg = await authSettings();
-      if (!cfg[p]) return toast(t("providerOff"));
+      if (!on(cfg, p)) return toast(t("providerOff"));
+      if (p === "x" && !cfg.x) p = "twitter";
       if (p === "phone") return phoneLogin(m);
       const redirectTo = inApp ? "mbook://auth" : location.origin + location.pathname;
       const { error } = await sb.auth.signInWithOAuth({ provider: p, options: { redirectTo } });
