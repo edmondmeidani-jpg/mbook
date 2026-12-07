@@ -2,12 +2,13 @@
 // a glowing pop for medium gifts and a full-screen scene for big gifts. All drawn here (emoji + canvas), no images.
 import { esc, t } from "./core.js";
 import { HAS3D, webglOk, play3d, preload3d } from "./gifts3d.js";
+import { CINE, playCine } from "./cinefx.js";
 export { preload3d };
 
 const can3d = webglOk();
 
 // glossy 3D pictures of the gifts (Fluent Emoji 3D, MIT licence – img/gifts/LICENSE-fluentui-emoji.txt)
-const IMG = new Set(["rose", "pirate", "heart", "letter", "balloon", "choco", "flyheart", "teddy", "cupid", "bouquet", "music", "globe",
+const IMG = new Set(["wolf", "whale", "gorilla", "dragon", "rose", "pirate", "heart", "letter", "balloon", "choco", "flyheart", "teddy", "cupid", "bouquet", "music", "globe",
   "star", "pearl", "fireworks", "diamond", "money", "ring", "rocket", "crown", "planet", "unicorn", "galaxy", "jet", "lion", "car", "yacht", "castle"]);
 /** The gift's picture (or its emoji when there is no picture). */
 export function gImg(g, cls = "") {
@@ -170,6 +171,12 @@ const bigQueue = [];
 let bigBusy = false;
 
 function scene(g, from) {
+  if (CINE.has(g.id) && !reduced) {
+    queue3d(async () => {
+      try { await playCine(g, stage(), from, `img/gifts/${g.id}.webp`, avatar(from)); } catch { /* nothing */ }
+    });
+    return;
+  }
   if (use3d(g)) { queue3d(() => scene3d(g, from)); return; }
   if (bigBusy) { bigQueue.push([g, from]); return; }
   bigBusy = true;
