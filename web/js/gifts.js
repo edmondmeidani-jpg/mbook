@@ -1,0 +1,204 @@
+// Mbook – gift effects in the style of short-video apps: side banners with combo counter for small gifts,
+// a glowing pop for medium gifts and a full-screen scene for big gifts. All drawn here (emoji + canvas), no images.
+import { esc } from "./core.js";
+
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const tierOf = (g) => (g.price >= 1000 ? 3 : g.price >= 100 ? 2 : 1);
+
+/* ------------------------------------------------------------------ side banners (all gifts) */
+const lanes = [null, null]; // {key, el, count, timer}
+const waiting = [];
+
+function stage() {
+  let s = document.getElementById("gfxStage");
+  if (!s) {
+    s = document.createElement("div");
+    s.id = "gfxStage";
+    document.getElementById("app").appendChild(s);
+  }
+  return s;
+}
+
+function avatar(from) {
+  if (from?.avatar) return `<img src="${esc(from.avatar)}" alt="">`;
+  return `<i>${esc((from?.name || "?").slice(0, 1).toUpperCase())}</i>`;
+}
+
+function banner(g, from, count) {
+  const key = (from?.name || "") + "|" + g.id;
+  // same person, same gift, still on screen: count up instead of a new banner (combo)
+  for (const l of lanes) {
+    if (l && l.key === key) {
+      l.count += count;
+      const c = l.el.querySelector(".gb-x");
+      c.textContent = "x" + l.count;
+      c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump");
+      clearTimeout(l.timer);
+      l.timer = setTimeout(() => endLane(l), 2800);
+      return;
+    }
+  }
+  const free = lanes.findIndex((l) => !l);
+  if (free < 0) { waiting.push([g, from, count]); return; }
+  const el = document.createElement("div");
+  el.className = "gbanner t" + tierOf(g);
+  el.style.top = (free === 0 ? 52 : 41) + "%";
+  el.innerHTML = `<span class="gb-av">${avatar(from)}</span>
+    <span class="gb-t"><b>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></span>
+    <span class="gb-e">${g.emoji}</span><span class="gb-x">x${count}</span>`;
+  stage().appendChild(el);
+  const l = { key, el, count, timer: 0, i: free };
+  lanes[free] = l;
+  l.timer = setTimeout(() => endLane(l), 2800);
+}
+
+function endLane(l) {
+  l.el.classList.add("out");
+  setTimeout(() => {
+    l.el.remove();
+    lanes[l.i] = null;
+    const n = waiting.shift();
+    if (n) banner(...n);
+  }, 350);
+}
+
+/* ------------------------------------------------------------------ particles (canvas) */
+function particles(kind, ms, oy = 0.45) {
+  const c = document.createElement("canvas");
+  c.className = "gfx-canvas";
+  const app = document.getElementById("app");
+  const w = (c.width = app.clientWidth * devicePixelRatio);
+  const h = (c.height = app.clientHeight * devicePixelRatio);
+  stage().appendChild(c);
+  const x = c.getContext("2d");
+  const cols = {
+    love: ["#ff4fd8", "#ff7aa8", "#ffd1ec", "#ff3b6b"],
+    fun: ["#3da0ff", "#2fe39a", "#ffd84d", "#ff8a3d"],
+    luxury: ["#ffd84d", "#fff3b0", "#ffb800", "#ffffff"],
+    special: ["#8b4dff", "#3da0ff", "#ff4fd8", "#ffffff"],
+  }[kind] || ["#fff"];
+  const P = [];
+  const add = (n, from) => {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = (2 + Math.random() * 7) * devicePixelRatio;
+      P.push({ x: from?.x ?? w / 2, y: from?.y ?? h * oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, life: 60 + Math.random() * 50,
+        r: (2 + Math.random() * 4) * devicePixelRatio, c: cols[(Math.random() * cols.length) | 0], heart: kind === "love" && Math.random() < 0.4 });
+    }
+  };
+  add(140);
+  let t0 = performance.now(), last = 0;
+  const heart = (px, py, r) => {
+    x.beginPath();
+    x.moveTo(px, py + r * 0.3);
+    x.bezierCurveTo(px, py - r * 0.6, px - r * 1.6, py - r * 0.4, px, py + r * 1.2);
+    x.bezierCurveTo(px + r * 1.6, py - r * 0.4, px, py - r * 0.6, px, py + r * 0.3);
+    x.fill();
+  };
+  const loop = (now) => {
+    const el = now - t0;
+    if (el - last > 700 && el < ms - 900) { last = el; add(60, { x: w * (0.2 + Math.random() * 0.6), y: h * (0.15 + Math.random() * 0.4) }); }
+    x.clearRect(0, 0, w, h);
+    for (let i = P.length - 1; i >= 0; i--) {
+      const p = P[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.12 * devicePixelRatio; p.vx *= 0.99; p.life--;
+      if (p.life <= 0) { P.splice(i, 1); continue; }
+      x.globalAlpha = Math.min(1, p.life / 40);
+      x.fillStyle = p.c;
+      x.shadowColor = p.c; x.shadowBlur = 12;
+      if (p.heart) heart(p.x, p.y, p.r * 1.8);
+      else { x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); }
+    }
+    if (el < ms) requestAnimationFrame(loop); else c.remove();
+  };
+  requestAnimationFrame(loop);
+}
+
+/* ------------------------------------------------------------------ medium gifts: glowing pop */
+function pop(g) {
+  const el = document.createElement("div");
+  el.className = "gpop " + g.cat;
+  el.innerHTML = `<span class="ring"></span><span class="e">${g.emoji}</span>`;
+  stage().appendChild(el);
+  if (!reduced) particles(g.cat, 2200, 0.3);
+  setTimeout(() => el.remove(), 2400);
+}
+
+/* ------------------------------------------------------------------ big gifts: full-screen scenes */
+// how each big gift moves on screen
+const MOTION = {
+  rocket: "fly", jet: "fly", car: "drive", yacht: "sail", castle: "rise", crown: "rise", ring: "rise",
+  planet: "orbit", galaxy: "orbit", lion: "roar", unicorn: "rainbow", money: "rain", diamond: "rain",
+};
+const bigQueue = [];
+let bigBusy = false;
+
+function scene(g, from) {
+  if (bigBusy) { bigQueue.push([g, from]); return; }
+  bigBusy = true;
+  const m = MOTION[g.id] || "rise";
+  const el = document.createElement("div");
+  el.className = "gscene m-" + m + " " + g.cat;
+  const rain = m === "rain" ? Array.from({ length: 26 }, (_, i) =>
+    `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * 0.18}s;font-size:${24 + (i % 4) * 10}px">${g.emoji}</i>`).join("") : "";
+  el.innerHTML = `<div class="sky"></div><div class="rays"></div>${rain}
+    ${m === "rainbow" ? '<div class="rainbow"></div>' : ""}${m === "sail" ? '<div class="waves"></div>' : ""}
+    ${m === "drive" ? '<div class="road"></div>' : ""}
+    <div class="hero">${g.emoji}</div>
+    <div class="card"><span class="gb-av">${avatar(from)}</span><b>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></div>`;
+  stage().appendChild(el);
+  if (!reduced) particles(g.cat, 4200);
+  if (m === "roar" && navigator.vibrate) navigator.vibrate([60, 40, 120]);
+  setTimeout(() => el.classList.add("out"), 4200);
+  setTimeout(() => {
+    el.remove();
+    bigBusy = false;
+    const n = bigQueue.shift();
+    if (n) scene(...n);
+  }, 4700);
+}
+
+/**
+ * Show a gift: `from` = {name, avatar, verb}; `count` = how many at once (combo).
+ * Small gifts: banner. Medium: banner + pop. Big: full-screen scene with a name card.
+ */
+export function giftFx(g, from = {}, count = 1) {
+  if (!g) return;
+  const tier = tierOf(g);
+  // big gifts have their own name card in the scene
+  if (tier < 3) banner(g, from, count);
+  if (tier === 2) pop(g);
+  if (tier === 3) scene(g, from);
+}
+
+/* ------------------------------------------------------------------ combo button (send again fast) */
+let comboEl = null;
+/** After a gift is sent: a round button with a countdown; every tap sends the same gift again. */
+export function showCombo(g, sendAgain) {
+  comboEl?.remove();
+  const el = document.createElement("button");
+  el.className = "gcombo";
+  el.type = "button";
+  el.innerHTML = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg><span class="e">${g.emoji}</span><b>x1</b><small>Combo</small>`;
+  document.getElementById("app").appendChild(el);
+  comboEl = el;
+  let n = 1, timer = 0, busy = false;
+  const arm = () => {
+    clearTimeout(timer);
+    const c = el.querySelector("circle");
+    c.style.animation = "none"; void c.offsetWidth; c.style.animation = "";
+    timer = setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 250); if (comboEl === el) comboEl = null; }, 4000);
+  };
+  arm();
+  el.onclick = async () => {
+    if (busy) return;
+    busy = true;
+    const ok = await sendAgain();
+    busy = false;
+    if (!ok) { el.remove(); return; }
+    n++;
+    const b = el.querySelector("b");
+    b.textContent = "x" + n;
+    b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
+    arm();
+  };
+}

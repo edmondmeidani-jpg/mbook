@@ -1,5 +1,6 @@
 // Mbook – LIVE: camera streamed peer-to-peer (WebRTC), signalling + chat + gifts over Supabase Realtime
-import { sb, S, t, $, view, esc, num, ICON, verifiedBadge, avatarHtml, toast, loginWall, errText, uid, giftBurst } from "./core.js";
+import { sb, S, t, $, view, esc, num, ICON, verifiedBadge, avatarHtml, toast, loginWall, errText, uid, giftBurst, giftById, loadGifts } from "./core.js";
+import { giftFx } from "./gifts.js";
 import { openGiftSheet } from "./social.js";
 
 const ICE = { iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }, { urls: "stun:stun.cloudflare.com:3478" }] };
@@ -59,6 +60,7 @@ function myName() { return S.me?.username || "guest"; }
 /** wiring common to host and viewer: chat, hearts, gifts, viewer count */
 function commonRoom(ch, host, isHost) {
   const send = (payload) => ch.send({ type: "broadcast", event: "sig", payload });
+  loadGifts().catch(() => {}); // the catalogue, to show the right effect for gifts others send
   $("#lf").onsubmit = (e) => {
     e.preventDefault();
     const text = $("#li").value.trim();
@@ -70,7 +72,8 @@ function commonRoom(ch, host, isHost) {
   };
   $("#lheart")?.addEventListener("click", () => { floatHeart(); send({ t: "heart" }); });
   $("#lgift")?.addEventListener("click", () => openGiftSheet(host, null, (g) => {
-    send({ t: "gift", u: myName(), e: g.emoji, n: g.name });
+    // everyone in the live sees the same effect (banner with combo / pop / full-screen scene)
+    send({ t: "gift", u: myName(), a: S.me?.avatar_url || "", id: g.id, e: g.emoji, n: g.name });
     chatLine(`<b>${esc(myName())}</b>🎁 ${esc(g.name)} ${g.emoji}`, "g");
   }));
   ch.on("presence", { event: "sync" }, () => {
@@ -82,7 +85,13 @@ function commonRoom(ch, host, isHost) {
   return (p) => {
     if (p.t === "chat") chatLine(`<b>${esc(p.u)}</b>${esc(p.text)}`);
     if (p.t === "heart") floatHeart();
-    if (p.t === "gift") { chatLine(`<b>${esc(p.u)}</b>🎁 ${esc(p.n)} ${esc(p.e)}`, "g"); giftBurst(p.e, "@" + p.u); }
+    if (p.t === "gift") {
+      chatLine(`<b>${esc(p.u)}</b>🎁 ${esc(p.n)} ${esc(p.e)}`, "g");
+      const g = giftById(p.id);
+      const av = /^https:\/\//.test(p.a || "") ? p.a : "";
+      if (g) giftFx(g, { name: p.u, avatar: av, verb: t("sentV") });
+      else giftBurst(p.e, "@" + p.u);
+    }
   };
 }
 

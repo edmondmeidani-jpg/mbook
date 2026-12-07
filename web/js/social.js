@@ -4,6 +4,7 @@ import {
   sb, S, hooks, t, $, $$, view, esc, num, ago, ICON, verifiedBadge, coinHtml, avatarHtml, toast, requireLogin, loginWall, errText,
   uid, loadGifts, giftById, giftBurst, openSheet, openChatWith,
 } from "./core.js";
+import { giftFx, showCombo, tierOf } from "./gifts.js";
 
 /* ------------------------------------------------------------------ badge + live inbox */
 export async function refreshBadge() {
@@ -192,7 +193,12 @@ const CATS = ["all", "love", "fun", "luxury", "special"];
 function giftGrid(list, sel) {
   return `<div class="ggrid">${list.map((g) => `<button class="gtile ${sel === g.id ? "sel" : ""}" data-g="${g.id}"><span class="e">${g.emoji}</span><b>${esc(g.name)}</b><small>${coinHtml(g.price)}</small></button>`).join("")}</div>`;
 }
-/** Sheet to send a gift to `profile` (from a video, a profile, a chat or a live). */
+/** Who I am, for the gift effects (banner / scene name card). */
+export function meFrom() {
+  return { name: S.me?.username || "", avatar: S.me?.avatar_url || "", verb: t("sentV") };
+}
+
+/** Gift panel (from a video, a profile, a chat or a live): tap a gift, tap Send inside it; then a combo button. */
 export async function openGiftSheet(profile, videoId, onSent) {
   if (!requireLogin() || !profile) return;
   if (profile.id === uid()) return toast(t("noSelfGift"));
@@ -201,37 +207,44 @@ export async function openGiftSheet(profile, videoId, onSent) {
   if (!gifts.length) return toast(t("needSchema2"));
   let cat = "all", sel = null;
   const { box, close } = openSheet(`${t("sendGift")} → @${esc(profile.username)}`, `
-    <div class="row" style="margin-bottom:8px"><span class="muted grow">${t("yourBalance")}</span><a class="balance" href="#/wallet" id="gbal">${coinHtml(S.me?.coins ?? 0)}</a></div>
     <div class="pills" id="gc">${CATS.map((c) => `<button data-c="${c}" class="${c === cat ? "on" : ""}">${t("cat_" + c)}</button>`).join("")}</div>
-    <div id="gg" class="list"></div>
-    <button class="btn primary block" id="gs" disabled style="margin-top:10px">${t("sendGift")}</button>`);
+    <div id="gg" class="gpanel"></div>
+    <div class="gfoot"><a class="balance" href="#/wallet" id="gbal">${coinHtml(S.me?.coins ?? 0)}</a><a class="btn sm primary" href="#/wallet">${t("recharge")} ›</a></div>`);
+  box.classList.add("giftbox");
+  const send = async (g) => {
+    if ((S.me?.coins ?? 0) < g.price) { toast(t("recharge") + " · " + coinHtml(g.price).replace(/<[^>]+>/g, "")); return false; }
+    const { data, error } = await sb.rpc("send_gift", { p_gift: g.id, p_to: profile.id, p_video: videoId || null });
+    if (error) { toast(errText(error)); return false; }
+    if (S.me) S.me.coins = data;
+    hooks.refreshChrome();
+    giftFx(g, meFrom());
+    onSent?.(g);
+    return true;
+  };
   const draw = () => {
-    box.querySelector("#gg").innerHTML = giftGrid(gifts.filter((g) => cat === "all" || g.cat === cat), sel);
-    box.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => {
-      sel = b.dataset.g;
-      const g = giftById(sel);
-      box.querySelectorAll("[data-g]").forEach((x) => x.classList.toggle("sel", x === b));
-      const btn = box.querySelector("#gs");
-      btn.disabled = false;
-      btn.innerHTML = `${t("sendGift")} · ${g.emoji} ${coinHtml(g.price)}`;
+    const list = gifts.filter((g) => cat === "all" || g.cat === cat);
+    box.querySelector("#gg").innerHTML = list.map((g) => `<div class="gcell ${sel === g.id ? "sel" : ""} t${tierOf(g)}" data-g="${g.id}">
+      <span class="e">${g.emoji}</span><b>${esc(g.name)}</b><small>${coinHtml(g.price)}</small>
+      <button class="gsend" data-send="${g.id}">${t("sendBtn")}</button></div>`).join("");
+    box.querySelectorAll("[data-g]").forEach((c) => (c.onclick = (e) => {
+      if (e.target.closest("[data-send]")) return;
+      sel = c.dataset.g;
+      box.querySelectorAll("[data-g]").forEach((x) => x.classList.toggle("sel", x === c));
+    }));
+    box.querySelectorAll("[data-send]").forEach((b) => (b.onclick = async () => {
+      const g = giftById(b.dataset.send);
+      if (!g || b.disabled) return;
+      b.disabled = true;
+      const ok = await send(g);
+      b.disabled = false;
+      if (!ok) return;
+      close();
+      // cheap and medium gifts can be sent again quickly (combo); big ones are one by one
+      if (tierOf(g) < 3) showCombo(g, () => send(g));
     }));
   };
   box.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { cat = b.dataset.c; box.querySelectorAll("[data-c]").forEach((x) => x.classList.toggle("on", x === b)); draw(); }));
   draw();
-  box.querySelector("#gs").onclick = async () => {
-    const g = giftById(sel);
-    if (!g) return;
-    const btn = box.querySelector("#gs");
-    btn.disabled = true;
-    const { data, error } = await sb.rpc("send_gift", { p_gift: g.id, p_to: profile.id, p_video: videoId || null });
-    btn.disabled = false;
-    if (error) return toast(errText(error));
-    if (S.me) S.me.coins = data;
-    hooks.refreshChrome();
-    close();
-    giftBurst(g.emoji, t("giftSent"));
-    onSent?.(g);
-  };
 }
 
 export async function pageGifts() {
