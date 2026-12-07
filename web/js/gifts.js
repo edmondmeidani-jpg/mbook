@@ -36,7 +36,8 @@ function banner(g, from, count) {
     if (l && l.key === key) {
       l.count += count;
       const c = l.el.querySelector(".gb-x");
-      c.textContent = "x" + l.count;
+      c.textContent = "×" + l.count;
+      const bar = l.el.querySelector(".gb-bar"); bar.style.animation = "none"; void bar.offsetWidth; bar.style.animation = "";
       c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump");
       clearTimeout(l.timer);
       l.timer = setTimeout(() => endLane(l), 2800);
@@ -47,10 +48,10 @@ function banner(g, from, count) {
   if (free < 0) { waiting.push([g, from, count]); return; }
   const el = document.createElement("div");
   el.className = "gbanner t" + tierOf(g);
-  el.style.top = (free === 0 ? 52 : 41) + "%";
-  el.innerHTML = `<span class="gb-av">${avatar(from)}</span>
-    <span class="gb-t"><b>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></span>
-    <span class="gb-e">${g.emoji}</span><span class="gb-x">x${count}</span>`;
+  el.style.top = (free === 0 ? 13 : 22) + "%";
+  el.innerHTML = `<span class="gb-e">${g.emoji}</span>
+    <span class="gb-t"><b><span class="gb-av">${avatar(from)}</span>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></span>
+    <span class="gb-x">×${count}</span><i class="gb-bar"></i>`;
   stage().appendChild(el);
   const l = { key, el, count, timer: 0, i: free };
   lanes[free] = l;
@@ -163,11 +164,11 @@ function scene(g, from) {
   el.className = "gscene m-" + m + " " + g.cat;
   const rain = m === "rain" ? Array.from({ length: 26 }, (_, i) =>
     `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * 0.18}s;font-size:${24 + (i % 4) * 10}px">${g.emoji}</i>`).join("") : "";
-  el.innerHTML = `<div class="sky"></div><div class="rays"></div>${rain}
+  el.innerHTML = `<div class="sky"></div><div class="rays"></div><svg class="hexr" viewBox="-2 -2 104 104"><polygon points="25,4 75,4 100,50 75,96 25,96 0,50"/></svg><svg class="hexr r2" viewBox="-2 -2 104 104"><polygon points="25,4 75,4 100,50 75,96 25,96 0,50"/></svg>${rain}
     ${m === "rainbow" ? '<div class="rainbow"></div>' : ""}${m === "sail" ? '<div class="waves"></div>' : ""}
     ${m === "drive" ? '<div class="road"></div>' : ""}
     <div class="hero">${g.emoji}</div>
-    <div class="card"><span class="gb-av">${avatar(from)}</span><b>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></div>`;
+    <div class="card"><span class="gb-av">${avatar(from)}</span><span><b>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></span><span class="ce">${g.emoji}</span></div>`;
   stage().appendChild(el);
   if (!reduced) particles(g.cat, 4200);
   if (m === "roar" && navigator.vibrate) navigator.vibrate([60, 40, 120]);
@@ -184,8 +185,8 @@ function scene(g, from) {
 async function scene3d(g, from) {
   const el = document.createElement("div");
   el.className = "gscene is3d " + g.cat;
-  el.innerHTML = `<div class="sky"></div><div class="rays"></div>
-    <div class="card"><span class="gb-av">${avatar(from)}</span><b>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></div>`;
+  el.innerHTML = `<div class="sky"></div><div class="rays"></div><svg class="hexr" viewBox="-2 -2 104 104"><polygon points="25,4 75,4 100,50 75,96 25,96 0,50"/></svg><svg class="hexr r2" viewBox="-2 -2 104 104"><polygon points="25,4 75,4 100,50 75,96 25,96 0,50"/></svg>
+    <div class="card"><span class="gb-av">${avatar(from)}</span><span><b>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></span><span class="ce">${g.emoji}</span></div>`;
   stage().appendChild(el);
   if (g.id === "lion" && navigator.vibrate) navigator.vibrate([60, 40, 120]);
   try {
@@ -217,21 +218,21 @@ export function giftFx(g, from = {}, count = 1) {
   if (tier === 3) scene(g, from);
 }
 
-/* ------------------------------------------------------------------ combo button (send again fast) */
+/* ------------------------------------------------------------------ repeat pill (send again fast) */
 let comboEl = null;
-/** After a gift is sent: a round button with a countdown; every tap sends the same gift again. */
+/** After a gift is sent: a pill at the bottom left with a draining charge bar; every tap sends the same gift again. */
 export function showCombo(g, sendAgain) {
   comboEl?.remove();
   const el = document.createElement("button");
   el.className = "gcombo";
   el.type = "button";
-  el.innerHTML = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg><span class="e">${g.emoji}</span><b>x1</b><small>Combo</small>`;
+  el.innerHTML = `<span class="hex">${g.emoji}</span><span class="txt"><small>Përsërit</small><b>×1</b></span><i class="charge"></i>`;
   document.getElementById("app").appendChild(el);
   comboEl = el;
   let n = 1, timer = 0, busy = false;
   const arm = () => {
     clearTimeout(timer);
-    const c = el.querySelector("circle");
+    const c = el.querySelector(".charge");
     c.style.animation = "none"; void c.offsetWidth; c.style.animation = "";
     timer = setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 250); if (comboEl === el) comboEl = null; }, 4000);
   };
@@ -244,7 +245,7 @@ export function showCombo(g, sendAgain) {
     if (!ok) { el.remove(); return; }
     n++;
     const b = el.querySelector("b");
-    b.textContent = "x" + n;
+    b.textContent = "×" + n;
     b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
     arm();
   };

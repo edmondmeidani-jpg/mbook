@@ -198,7 +198,8 @@ export function meFrom() {
   return { name: S.me?.username || "", avatar: S.me?.avatar_url || "", verb: t("sentV") };
 }
 
-/** Gift panel (from a video, a profile, a chat or a live): tap a gift, tap Send inside it; then a combo button. */
+/** Gift panel (from a video, a profile, a chat or a live): a preview stage of the chosen gift on top, the gifts
+ *  below, and at the bottom the balance, how many (×1 ×5 ×10) and Send; afterwards a "repeat" pill. */
 export async function openGiftSheet(profile, videoId, onSent) {
   if (!requireLogin() || !profile) return;
   if (profile.id === uid()) return toast(t("noSelfGift"));
@@ -206,12 +207,26 @@ export async function openGiftSheet(profile, videoId, onSent) {
   try { gifts = await loadGifts(); } catch { gifts = []; }
   if (!gifts.length) return toast(t("needSchema2"));
   preload3d();
-  let cat = "all", sel = null;
+  let cat = "all", sel = gifts[0].id, qty = 1;
   const { box, close } = openSheet(`${t("sendGift")} → @${esc(profile.username)}`, `
+    <div class="gstage" id="gst"></div>
     <div class="pills" id="gc">${CATS.map((c) => `<button data-c="${c}" class="${c === cat ? "on" : ""}">${t("cat_" + c)}</button>`).join("")}</div>
     <div id="gg" class="gpanel"></div>
-    <div class="gfoot"><a class="balance" href="#/wallet" id="gbal">${coinHtml(S.me?.coins ?? 0)}</a><a class="btn sm primary" href="#/wallet">${t("recharge")} ›</a></div>`);
+    <div class="gfoot">
+      <a class="balance" href="#/wallet" id="gbal">${coinHtml(S.me?.coins ?? 0)}</a>
+      <div class="gqty" id="gq">${[1, 5, 10].map((n) => `<button data-q="${n}" class="${n === 1 ? "on" : ""}">×${n}</button>`).join("")}</div>
+      <button class="gsendbig" id="gs">${t("sendBtn")}</button>
+    </div>`);
   box.classList.add("giftbox");
+  const tierTxt = (g) => (tierOf(g) === 3 ? "3D · " + t("fx3") : tierOf(g) === 2 ? "3D · " + t("fx2") : t("fx1"));
+  const stageDraw = () => {
+    const g = giftById(sel);
+    box.querySelector("#gst").innerHTML = `<div class="gs-hex"><span>${g.emoji}</span></div>
+      <div class="gs-info"><b>${esc(g.name)}</b><small>${tierTxt(g)}</small><span class="gs-price">${coinHtml(g.price * (tierOf(g) === 3 ? 1 : qty))}</span></div>`;
+    const big = tierOf(g) === 3;
+    box.querySelector("#gq").classList.toggle("off", big);
+    if (big) qty = 1;
+  };
   const send = async (g) => {
     if ((S.me?.coins ?? 0) < g.price) { toast(t("recharge") + " · " + coinHtml(g.price).replace(/<[^>]+>/g, "")); return false; }
     const { data, error } = await sb.rpc("send_gift", { p_gift: g.id, p_to: profile.id, p_video: videoId || null });
@@ -224,28 +239,30 @@ export async function openGiftSheet(profile, videoId, onSent) {
   };
   const draw = () => {
     const list = gifts.filter((g) => cat === "all" || g.cat === cat);
-    box.querySelector("#gg").innerHTML = list.map((g) => `<div class="gcell ${sel === g.id ? "sel" : ""} t${tierOf(g)}" data-g="${g.id}">
-      <span class="e">${g.emoji}</span><b>${esc(g.name)}</b><small>${coinHtml(g.price)}</small>
-      <button class="gsend" data-send="${g.id}">${t("sendBtn")}</button></div>`).join("");
-    box.querySelectorAll("[data-g]").forEach((c) => (c.onclick = (e) => {
-      if (e.target.closest("[data-send]")) return;
+    box.querySelector("#gg").innerHTML = list.map((g) => `<button class="gcell ${sel === g.id ? "sel" : ""} t${tierOf(g)}" data-g="${g.id}">
+      <span class="e">${g.emoji}</span><small>${coinHtml(g.price)}</small>${tierOf(g) > 1 ? '<i class="b3d">3D</i>' : ""}</button>`).join("");
+    box.querySelectorAll("[data-g]").forEach((c) => (c.onclick = () => {
       sel = c.dataset.g;
       box.querySelectorAll("[data-g]").forEach((x) => x.classList.toggle("sel", x === c));
-    }));
-    box.querySelectorAll("[data-send]").forEach((b) => (b.onclick = async () => {
-      const g = giftById(b.dataset.send);
-      if (!g || b.disabled) return;
-      b.disabled = true;
-      const ok = await send(g);
-      b.disabled = false;
-      if (!ok) return;
-      close();
-      // cheap and medium gifts can be sent again quickly (combo); big ones are one by one
-      if (tierOf(g) < 3) showCombo(g, () => send(g));
+      stageDraw();
     }));
   };
   box.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { cat = b.dataset.c; box.querySelectorAll("[data-c]").forEach((x) => x.classList.toggle("on", x === b)); draw(); }));
+  box.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => { qty = +b.dataset.q; box.querySelectorAll("[data-q]").forEach((x) => x.classList.toggle("on", x === b)); stageDraw(); }));
   draw();
+  stageDraw();
+  box.querySelector("#gs").onclick = async () => {
+    const g = giftById(sel);
+    const btn = box.querySelector("#gs");
+    if (!g || btn.disabled) return;
+    btn.disabled = true;
+    let sent = 0;
+    for (let i = 0; i < qty; i++) { if (!(await send(g))) break; sent++; }
+    btn.disabled = false;
+    if (!sent) return;
+    close();
+    if (tierOf(g) < 3) showCombo(g, () => send(g));
+  };
 }
 
 export async function pageGifts() {
