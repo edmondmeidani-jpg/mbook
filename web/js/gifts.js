@@ -187,7 +187,7 @@ function scene(g, from) {
   el.className = "gscene m-" + m + " " + g.cat;
   const rain = m === "rain" ? Array.from({ length: 26 }, (_, i) =>
     `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * 0.18}s;width:${30 + (i % 4) * 12}px">${gImg(g)}</i>`).join("") : "";
-  el.innerHTML = `<div class="sky"></div><div class="rays"></div><svg class="hexr" viewBox="-2 -2 104 104"><polygon points="25,4 75,4 100,50 75,96 25,96 0,50"/></svg><svg class="hexr r2" viewBox="-2 -2 104 104"><polygon points="25,4 75,4 100,50 75,96 25,96 0,50"/></svg>${rain}
+  el.innerHTML = `<div class="sky"></div><div class="rays"></div><svg class="hexr" viewBox="-2 -2 104 104"><circle cx="50" cy="50" r="48"/></svg><svg class="hexr r2" viewBox="-2 -2 104 104"><circle cx="50" cy="50" r="48"/></svg>${rain}
     ${m === "rainbow" ? '<div class="rainbow"></div>' : ""}${m === "sail" ? '<div class="waves"></div>' : ""}
     ${m === "drive" ? '<div class="road"></div>' : ""}
     <div class="hero">${gImg(g)}${shine(g)}</div>
@@ -208,7 +208,7 @@ function scene(g, from) {
 async function scene3d(g, from) {
   const el = document.createElement("div");
   el.className = "gscene is3d " + g.cat;
-  el.innerHTML = `<div class="sky"></div><div class="rays"></div><svg class="hexr" viewBox="-2 -2 104 104"><polygon points="25,4 75,4 100,50 75,96 25,96 0,50"/></svg><svg class="hexr r2" viewBox="-2 -2 104 104"><polygon points="25,4 75,4 100,50 75,96 25,96 0,50"/></svg>
+  el.innerHTML = `<div class="sky"></div><div class="rays"></div><svg class="hexr" viewBox="-2 -2 104 104"><circle cx="50" cy="50" r="48"/></svg><svg class="hexr r2" viewBox="-2 -2 104 104"><circle cx="50" cy="50" r="48"/></svg>
     <div class="card"><span class="gb-av">${avatar(from)}</span><span><b>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></span><span class="ce">${gImg(g)}</span></div>`;
   stage().appendChild(el);
   if (g.id === "lion" && navigator.vibrate) navigator.vibrate([60, 40, 120]);
