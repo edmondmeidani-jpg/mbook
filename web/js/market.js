@@ -26,7 +26,9 @@ export async function pageMarket() {
     const { data, error } = await q;
     if (!$("#ml")) return;
     if (error) { ml.innerHTML = `<p class="muted" style="text-align:center;padding:30px">${esc(errText(error))}</p>`; return; }
-    ml.innerHTML = (data || []).length ? `<div class="mgrid">${data.map(card).join("")}</div>`
+    // as in the design: a row of popular items, then everything (a search or a category shows the grid only)
+    const plain = cat === "all" && !term && (data || []).length > 4;
+    ml.innerHTML = (data || []).length ? (plain ? `<div class="mrow">${data.slice(0, 8).map(card).join("")}</div><div class="section-t">${t("allItems")}</div><div class="mgrid">${data.slice(8).map(card).join("") || ""}</div>` : `<div class="mgrid">${data.map(card).join("")}</div>`)
       : `<div style="text-align:center;padding:30px"><div style="font-size:54px">🛍️</div><p class="muted">${t("noItems")}</p><a class="btn primary" href="#/sell">${t("sellItem")}</a></div>`;
   };
   $$("[data-c]").forEach((b) => (b.onclick = () => {

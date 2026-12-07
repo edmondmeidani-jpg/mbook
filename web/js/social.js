@@ -99,7 +99,7 @@ function newChatSheet() {
 }
 
 async function notifList(box) {
-  const filters = [["all", "all", "home"], ["like", "likesF", "heart"], ["comment", "commentsF", "comment"], ["follow", "followsF", "users"], ["gift", "giftsF", "gift"]];
+  const filters = [["all", "all", "home"], ["like", "likesF", "heart"], ["comment", "commentsF", "comment"], ["follow", "followsF", "users"], ["mention", "mentionsF", "at"]];
   box.innerHTML = `<div class="nfil">${filters.map(([k, l, ic], i) => `<button data-f="${k}" class="${i ? "" : "on"}"><span class="c">${ICON[ic] || ""}</span>${t(l)}</button>`).join("")}</div><div id="nl"><div class="spinner"></div></div>`;
   const me = uid();
   const [{ data }] = await Promise.all([
@@ -372,7 +372,6 @@ export function pageSettings() {
       ${row("db", t("storage"), 'href="#/storage"')}
       ${row("chart", t("dataUsage"), "data-s=data", localStorage.getItem("mbook.saver") ? t("saverOn") : "")}
       ${row("sliders", t("contentPrefs"), "data-s=content")}
-      ${row("wallet", t("wallet"), 'href="#/wallet"')}
       ${row("help", t("help"), "data-s=help")}
       ${row("info", t("about"), "data-s=about", "v2.0")}
     </div>

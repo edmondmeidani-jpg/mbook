@@ -45,6 +45,9 @@ export const inApp = /MbookApp/.test(navigator.userAgent);
 export const uid = () => S.session?.user?.id || null;
 
 const P = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
+/** Gifts are switched off while the rest of the app is finished; true brings them all back. */
+export const GIFTS_ON = false;
+
 export const ICON = {
   heart: '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.6 5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6C19 5 21 8.6 19.6 11.8 17.5 16.4 12 21 12 21z"/></svg>',
   comment: P('<path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>'),
@@ -90,6 +93,9 @@ export const ICON = {
   plus: P('<path d="M12 5v14M5 12h14"/>'),
   send: P('<path d="M21 3 3 10.5l7 2.5 2.5 7z"/>'),
   menu: P('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+  mail: P('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>'),
+  chevDown: P('<path d="m6 9 6 6 6-6"/>'),
+  at: P('<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>'),
   dots: P('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'),
   grid: P('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'),
   link: P('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
@@ -122,7 +128,7 @@ export function requireLogin() {
 export function loginWall(title) {
   const v = view();
   v.innerHTML = `<div class="empty"><div><b>${esc(title)}</b><p>${t("needLogin")}</p><button class="btn primary" id="lg">${t("login")}</button>
-    <a class="demo-link" href="#/demo/video">🎁 ${t("demoTry")}</a></div></div>`;
+    ${GIFTS_ON ? `<a class="demo-link" href="#/demo/video">🎁 ${t("demoTry")}</a>` : ""}</div></div>`;
   document.getElementById("lg").onclick = () => hooks.openAuth();
 }
 export function errText(e) {

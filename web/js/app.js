@@ -4,6 +4,7 @@ import {
   sb, S, hooks, configured, t, $, $$, view, esc, num, ago, ICON, verifiedBadge, coinHtml, avatarHtml, toast, requireLogin, loginWall,
   errText, publicUrl, uploadWithProgress, imageJpeg, uid, openChatWith, authSettings, inApp,
   openSheet,
+  GIFTS_ON,
 } from "./core.js";
 import { pagePremium } from "./premium.js";
 import { gImg } from "./gifts.js";
@@ -48,7 +49,8 @@ export async function refreshMe() {
   if (data) S.me = data;
   renderSide();
 }
-function openAuth(mode = "login") {
+function openAuth(mode = "signup") {
+  let emailOpen = false;
   if (!configured) return toast(t("notConfigured"));
   const m = $("#modal");
   m.hidden = false;
@@ -57,26 +59,28 @@ function openAuth(mode = "login") {
       <button class="close" data-x>${ICON.close}</button>
       ${logo("logo-m")}
       <div class="welcome">${t("welcomeTo")}<b>Mbook</b></div>
-      <div class="seg"><button data-m="login" class="${mode === "login" ? "on" : ""}">${t("login")}</button><button data-m="signup" class="${mode === "signup" ? "on" : ""}">${t("signup")}</button></div>
       <div class="social">
         <button class="sbtn" data-p="phone"><span class="si" style="background:#2fe39a">📱</span>${t("withPhone")}</button>
         <button class="sbtn" data-p="google"><span class="si" style="background:#fff"><svg viewBox="0 0 48 48" style="width:20px;height:20px;stroke:none"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg></span>${t("withGoogle")}</button>
         <button class="sbtn" data-p="facebook"><span class="si" style="background:#1877f2;color:#fff;font-weight:900;font-size:20px">f</span>${t("withFacebook")}</button>
         <button class="sbtn" data-p="x"><span class="si" style="background:#000;color:#fff;font-weight:900">𝕏</span>${t("withX")}</button>
       </div>
-      <div class="or"><span>${t("orEmail")}</span></div>
-      <form id="authForm">
+      <button class="sbtn" data-email ${emailOpen ? "hidden" : ""}><span class="si" style="background:linear-gradient(135deg,#3d7bff,#ff4fd8)">${ICON.mail || "✉"}</span>${t("withEmail")}</button>
+      <form id="authForm" ${emailOpen ? "" : "hidden"}>
+        <div class="or"><span>${mode === "signup" ? t("signup") : t("login")} · ${t("email")}</span></div>
         ${mode === "signup" ? `<label class="field"><span>${t("username")}</span><input name="username" autocomplete="username" required pattern="[a-zA-Z0-9._]{3,24}" placeholder="neon.kaito"><small class="muted">${t("usernameHint")}</small></label>` : ""}
         <label class="field"><span>${t("email")}</span><input name="email" type="email" autocomplete="email" required></label>
         <label class="field"><span>${t("password")}</span><input name="password" type="password" minlength="6" autocomplete="${mode === "signup" ? "new-password" : "current-password"}" required></label>
         <div class="err" id="authErr"></div>
         <button class="btn primary block" type="submit">${t("go")}</button>
       </form>
-      ${mode === "login" ? `<p style="text-align:center"><button class="muted" data-forgot>${t("forgot")}</button></p>` : ""}
-      <a class="demo-link" href="#/demo/video">🎁 ${t("demoTry")}</a>
+      ${mode === "login" && emailOpen ? `<p style="text-align:center"><button class="muted" data-forgot>${t("forgot")}</button></p>` : ""}
+      <p class="authswitch">${mode === "signup" ? `${t("haveAccount")} <button data-m="login">${t("login")}</button>` : `${t("noAccount")} <button data-m="signup">${t("signup")}</button>`}</p>
+      ${GIFTS_ON ? `<a class="demo-link" href="#/demo/video">🎁 ${t("demoTry")}</a>` : ""}
     </div>`;
     m.querySelector("[data-x]").onclick = () => (m.hidden = true);
-    m.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { mode = b.dataset.m; render(); }));
+    m.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { mode = b.dataset.m; emailOpen = true; render(); }));
+    m.querySelector("[data-email]")?.addEventListener("click", () => { emailOpen = true; render(); });
     const on = (cfg, p) => (p === "x" ? cfg.x || cfg.twitter : cfg[p]);
     m.querySelectorAll("[data-p]").forEach((b) => (b.onclick = async () => {
       let p = b.dataset.p;
@@ -217,7 +221,7 @@ function slideHtml(v) {
       <button data-act="like" class="${S.liked.has(v.id) ? "on-like" : ""}">${ICON.heart}<span>${num(v.likes_count)}</span></button>
       <button data-act="comments">${ICON.comment}<span>${num(v.comments_count)}</span></button>
       <button data-act="share">${ICON.share}<span>${num(v.shares_count)}</span></button>
-      ${mine ? "" : `<button data-act="gift"><span class="giftb">${gImg({ id: "giftbox", emoji: "🎁" })}</span></button>`}
+      ${mine || !GIFTS_ON ? "" : `<button data-act="gift"><span class="giftb">${gImg({ id: "giftbox", emoji: "🎁" })}</span></button>`}
     </div>
     <div class="info">
       <a href="#/u/${esc(p.username)}" class="uname">@${esc(p.username)} ${p.verified ? verifiedBadge : ""}</a>
@@ -434,7 +438,7 @@ async function openComments(v, slideEl) {
 /* ------------------------------------------------------------------ chrome */
 const MENU = [
   ["home", "#/", "home"], ["discover", "#/discover", "compass"], ["create", "#/create", "plus"], ["live", "#/live", "live"], ["messages", "#/inbox", "msg"],
-  ["notifications", "#/inbox/notif", "bell"], ["market", "#/market", "store"], ["wallet", "#/wallet", "wallet"], ["gifts", "#/gifts", "gift"],
+  ["notifications", "#/inbox/notif", "bell"], ["market", "#/market", "store"], ["wallet", "#/wallet", "wallet"], ...(GIFTS_ON ? [["gifts", "#/gifts", "gift"]] : []),
   ["friends", "#/friends", "users"], ["savedNav", "#/saved", "save"], ["profile", "#/profile", "user"], ["settings", "#/settings", "gear"],
 ];
 let currentPath = "";
@@ -704,7 +708,7 @@ async function pageProfile(username, tab = "v") {
         <div style="min-width:0"><div class="name">${esc(p.display_name || p.username)} ${p.verified ? verifiedBadge : ""}</div><div class="handle">@${esc(p.username)}</div></div></div>
       <div class="acts">
         ${mine ? `<button class="btn grow" id="edit">${t("editProfile")}</button><a class="btn sq" href="#/wallet" title="${t("wallet")}">${ICON.wallet}</a><button class="btn sq" id="shp" title="Share">${ICON.share}</button>`
-               : `<button class="btn grow ${following ? "" : "primary"}" id="fol">${following ? t("followingBtn") : t("follow")}</button><button class="btn grow" id="msg">${t("message")}</button><button class="btn sq" id="gift" title="${t("sendGift")}">${ICON.gift}</button>`}
+               : `<button class="btn grow ${following ? "" : "primary"}" id="fol">${following ? t("followingBtn") : t("follow")}</button><button class="btn grow" id="msg">${t("message")}</button>${GIFTS_ON ? `<button class="btn sq" id="gift" title="${t("sendGift")}">${ICON.gift}</button>` : `<button class="btn sq" id="more2">${ICON.chevDown || "⌄"}</button>`}`}
       </div>
       <div class="stats"><div><b>${num(s.following)}</b><span>${t("followingCount")}</span></div><div><b>${num(s.followers)}</b><span>${t("followers")}</span></div><div><b>${num(s.likes)}</b><span>${t("likes")}</span></div><div><b>${num(comments)}</b><span>${t("commentsStat")}</span></div></div>
       ${p.bio ? `<div class="bio">${esc(p.bio)}</div>` : ""}
@@ -730,6 +734,7 @@ async function pageProfile(username, tab = "v") {
   $("#gift")?.addEventListener("click", () => openGiftSheet(p, null));
   $("#edit")?.addEventListener("click", () => openEditProfile(p));
   $("#edit2")?.addEventListener("click", () => openEditProfile(p));
+  $("#more2")?.addEventListener("click", () => $("#more")?.click());
   $("#more")?.addEventListener("click", async () => {
     const url = location.origin + location.pathname + "#/u/" + p.username;
     try { if (navigator.share) await navigator.share({ title: "Mbook", url }); else { await navigator.clipboard.writeText(url); toast(t("linkCopied")); } } catch { /* closed */ }
@@ -812,9 +817,9 @@ function route() {
   if (a === "market") { setChrome("market"); return b ? pageListing(b) : pageMarket(); }
   if (a === "sell") { setChrome("create"); return pageSell(); }
   if (a === "wallet") { setChrome("wallet"); return pageWallet(); }
-  if (a === "gifts") { setChrome("gifts"); return pageGifts(); }
+  if (a === "gifts" && GIFTS_ON) { setChrome("gifts"); return pageGifts(); }
   if (a === "premium") { setChrome("profile"); return pagePremium(); }
-  if (a === "demo") { setChrome((b || "video") === "video" ? "home" : "gifts"); return pageDemo(b || "video"); }
+  if (a === "demo" && GIFTS_ON) { setChrome((b || "video") === "video" ? "home" : "gifts"); return pageDemo(b || "video"); }
   if (a === "friends") { setChrome("friends"); return pageFriends(); }
   if (a === "settings") { setChrome("settings"); return pageSettings(); }
   if (a === "storage") { setChrome("settings"); return pageStorage(); }

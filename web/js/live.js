@@ -1,5 +1,5 @@
 // Mbook – LIVE: camera streamed peer-to-peer (WebRTC), signalling + chat + gifts over Supabase Realtime
-import { sb, S, t, $, view, esc, num, ICON, verifiedBadge, avatarHtml, toast, loginWall, errText, uid, giftBurst, giftById, loadGifts } from "./core.js";
+import { GIFTS_ON, sb, S, t, $, $$, view, esc, num, ICON, verifiedBadge, avatarHtml, toast, loginWall, errText, uid, giftBurst, giftById, loadGifts } from "./core.js";
 import { giftFx, preload3d } from "./gifts.js";
 import { openGiftSheet } from "./social.js";
 
@@ -16,15 +16,25 @@ export function stopLive() {
 
 /* ---------- list ---------- */
 export async function pageLives() {
-  view().innerHTML = `<div class="page"><h1><span class="grow"><span class="lbadge">● LIVE</span> ${t("liveNow")}</span><a class="btn primary sm" href="#/golive">${ICON.live}${t("goLive")}</a></h1><div id="ll"><div class="spinner"></div></div></div>`;
+  let tab = sessionStorage.getItem("mbook.ltab") || "top";
+  view().innerHTML = `<div class="page"><div class="ptitle">LIVE<a class="r hbtn" href="#/golive" title="${t("goLive")}">${ICON.plus}</a></div>
+    <div class="ltabs">${[["top", t("lTop")], ["following", t("following")], ["new", t("lNew")]].map(([k, l]) => `<button data-lt="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div id="ll"><div class="spinner"></div></div></div>`;
   const since = new Date(Date.now() - 75_000).toISOString();
   const { data, error } = await sb.from("lives").select(HOST_SEL).is("ended_at", null).gt("heartbeat", since).order("started_at", { ascending: false }).limit(50);
   const ll = $("#ll");
   if (!ll) return;
   if (error) { ll.innerHTML = `<p class="muted" style="text-align:center;padding:30px">${esc(errText(error))}</p>`; return; }
-  ll.innerHTML = (data || []).length ? `<div class="lgrid">${data.map((l) => `<a class="lcard" href="#/live/${l.id}"><span class="lbadge">● LIVE</span>${avatarHtml(l.host)}
+  const draw = () => {
+  let list = data || [];
+  if (tab === "following") list = list.filter((l) => S.followingIds.has(l.host?.id));
+  if (tab === "top") list = [...list].sort((a, b) => (b.viewers || 0) - (a.viewers || 0));
+  ll.innerHTML = list.length ? `<div class="lgrid">${list.map((l) => `<a class="lcard" href="#/live/${l.id}"><span class="lbadge">● LIVE</span>${avatarHtml(l.host)}
       <b>${esc(l.title || "LIVE")}</b><small>@${esc(l.host?.username)}</small></a>`).join("")}</div>`
-    : `<div style="text-align:center;padding:40px 10px"><div style="font-size:60px">📡</div><p class="muted">${t("noLives")}</p></div>`;
+    : `<div style="text-align:center;padding:40px 10px"><div style="font-size:60px">📡</div><p class="muted">${t("noLives")}</p><a class="btn primary" href="#/golive">${ICON.live}${t("goLive")}</a></div>`;
+  };
+  draw();
+  $$("[data-lt]").forEach((b) => (b.onclick = () => { tab = b.dataset.lt; sessionStorage.setItem("mbook.ltab", tab); $$("[data-lt]").forEach((x) => x.classList.toggle("on", x === b)); draw(); }));
 }
 
 /* ---------- shared room screen ---------- */
@@ -36,7 +46,7 @@ function roomHtml(host, isHost) {
       <div class="viewers">${ICON.eye}<span id="lvn">0</span></div><button class="lx" id="lx">${ICON.close}</button></div>
     <div class="lchat" id="lc"></div><div class="hearts" id="lh"></div>
     <form class="lbar" id="lf"><input id="li" maxlength="200" placeholder="${t("sayHi")}" autocomplete="off">
-      ${isHost ? `<button type="button" id="lflip">${ICON.flip}</button>` : `<button type="button" id="lgift">🎁</button><button type="button" id="lheart">❤️</button>`}</form>
+      ${isHost ? `<button type="button" id="lflip">${ICON.flip}</button>` : `${GIFTS_ON ? `<button type="button" id="lgift">🎁</button>` : ""}<button type="button" id="lheart">❤️</button>`}</form>
   </div>`;
 }
 function chatLine(html, cls = "") {

@@ -56,7 +56,10 @@ export async function pageFriends() {
   }).join("") : "";
   ff.innerHTML = `
     <div class="radar"><div class="me" style="left:50%;top:50%">${avatarHtml(S.me)}</div>${dots}</div>
-    ${friends[0] ? `<p style="text-align:center;margin:0 0 12px">${esc(friends[0].p.display_name || friends[0].p.username)}: <span class="dist">${friends[0].d != null ? fmtKm(friends[0].d) : "?"}</span> ${t("away")}</p>` : ""}
+    <div class="card ffcard">
+      <div class="fft">${friends[0] ? `${esc(friends[0].p.display_name || friends[0].p.username)} ${t("isAway")}<b class="dist">${friends[0].d != null ? fmtKm(friends[0].d) : "?"}</b> ${t("awayFromYou")}` : t("noFriendsLoc")}</div>
+      <div class="ffb"><button class="btn" id="reqLoc">${t("requestLoc")}</button><button class="btn primary" id="shareNow">${sharing ? "✓ " : ""}${t("shareMyLoc")}</button></div>
+    </div>
     <div class="card">
       <div class="row"><span class="grow"><b>${sharing ? "🟢 " + t("youAreSharing") : t("shareLoc")}</b></span><button class="toggle ${sharing ? "on" : ""}" id="sh"></button></div>
       <p class="muted" style="margin:8px 0 0;font-size:13px">${t("locInfo")}</p>
@@ -90,5 +93,7 @@ export async function pageFriends() {
     }
   };
   $$("[data-ask]").forEach((b) => (b.onclick = () => openChatWith(b.dataset.ask, t("askLocMsg"))));
+  $("#reqLoc").onclick = () => { const p = notSharing[0] || friends[0]?.p; p ? openChatWith(p.id, t("askLocMsg")) : toast(t("noFriendsLoc")); };
+  $("#shareNow").onclick = () => { if (!sharing) $("#sh").click(); };
   $$("[data-chat]").forEach((b) => (b.onclick = () => openChatWith(b.dataset.chat)));
 }

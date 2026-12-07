@@ -714,3 +714,22 @@ body.light .gtile { background: var(--panel); }
 .hbtn.glass { background: rgba(10,8,34,.45); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); }
 .prof .stats span { font-size: 12px; }
 .slide .disc .demo-av { width: 26px; height: 26px; font-size: 11px; }
+.authswitch { text-align: center; color: var(--dim); font-size: 13.5px; margin: 14px 0 0; }
+.authswitch button { color: #8fb3ff; font-weight: 600; }
+.sbtn[data-email] { margin-top: 2px; width: 100%; }
+.ffcard { margin: 4px 0 14px; }
+.ffcard .fft { font-size: 15px; margin-bottom: 12px; line-height: 1.4; }
+.ffcard .fft .dist { color: #8fb3ff; }
+.ffb { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ffb .btn:first-child { background: linear-gradient(135deg,#6b3dff,#a24bff); color: #fff; border: 0; }
+.ffb .btn.primary { background: linear-gradient(135deg,#2f6bff,#3da0ff); }
+/* market: popular row of small cards (design) */
+.mrow { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; margin-bottom: 6px; }
+.mrow::-webkit-scrollbar { display: none; }
+.mrow .mitem { flex: 0 0 31%; min-width: 108px; }
+.mrow .mitem .ph { aspect-ratio: 1; font-size: 40px; }
+.mrow .mitem .i small { display: none; }
+/* live: Top / Following / New */
+.ltabs { display: flex; justify-content: center; gap: 22px; margin: -4px 0 14px; }
+.ltabs button { font-weight: 600; color: var(--dim); padding: 6px 2px; border-bottom: 2px solid transparent; }
+.ltabs button.on { color: var(--text); border-color: #8b4dff; }
