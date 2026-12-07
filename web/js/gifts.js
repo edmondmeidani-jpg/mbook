@@ -53,8 +53,8 @@ function banner(g, from, count) {
     if (l && l.key === key) {
       l.count += count;
       const c = l.el.querySelector(".gb-x");
-      c.textContent = "×" + l.count;
-      const bar = l.el.querySelector(".gb-bar"); bar.style.animation = "none"; void bar.offsetWidth; bar.style.animation = "";
+      c.innerHTML = "<i>×</i>" + l.count;
+      const e = l.el.querySelector(".gb-e"); e.classList.remove("hit"); void e.offsetWidth; e.classList.add("hit");
       c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump");
       clearTimeout(l.timer);
       l.timer = setTimeout(() => endLane(l), 2800);
@@ -65,10 +65,11 @@ function banner(g, from, count) {
   if (free < 0) { waiting.push([g, from, count]); return; }
   const el = document.createElement("div");
   el.className = "gbanner t" + tierOf(g);
-  el.style.top = (free === 0 ? 17 : 26) + "%";
-  el.innerHTML = `<span class="gb-e">${gImg(g)}</span>
-    <span class="gb-t"><b><span class="gb-av">${avatar(from)}</span>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></span>
-    <span class="gb-x">×${count}</span><i class="gb-bar"></i>`;
+  el.style.top = (free === 0 ? 56 : 46) + "%";
+  // like the big apps: a pill from the left (who + what), the gift popping out of it in 3D, the combo count
+  el.innerHTML = `<span class="gb-av">${avatar(from)}</span>
+    <span class="gb-t"><b>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></span>
+    <span class="gb-e">${gImg(g)}</span><span class="gb-x"><i>×</i>${count}</span>`;
   stage().appendChild(el);
   const l = { key, el, count, timer: 0, i: free };
   lanes[free] = l;
