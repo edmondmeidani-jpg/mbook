@@ -1,6 +1,6 @@
 // Mbook service worker: keeps the app shell for fast starts; videos and data always come from the network.
-const CACHE = "mbook-v6";
-const SHELL = ["./", "index.html", "css/app.css?v=5", "js/app.js?v=5", "js/core.js", "js/social.js", "js/live.js", "js/market.js", "js/friends.js", "js/i18n.js", "js/gifts.js", "js/gifts3d.js", "js/config.js", "img/icon-192.png"];
+const CACHE = "mbook-v7";
+const SHELL = ["./", "index.html", "css/app.css?v=6", "js/app.js?v=6", "js/core.js", "js/social.js", "js/live.js", "js/market.js", "js/friends.js", "js/i18n.js", "js/gifts.js", "js/gifts3d.js", "js/demo.js", "js/config.js", "img/icon-192.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim()));

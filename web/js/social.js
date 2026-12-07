@@ -195,17 +195,21 @@ function giftGrid(list, sel) {
 }
 /** Who I am, for the gift effects (banner / scene name card). */
 export function meFrom() {
-  return { name: S.me?.username || "", avatar: S.me?.avatar_url || "", verb: t("sentV") };
+  return { name: S.me?.username || t("you"), avatar: S.me?.avatar_url || "", verb: t("sentV") };
 }
 
 /** Gift panel (from a video, a profile, a chat or a live): a preview stage of the chosen gift on top, the gifts
  *  below, and at the bottom the balance, how many (×1 ×5 ×10) and Send; afterwards a "repeat" pill. */
 export async function openGiftSheet(profile, videoId, onSent) {
-  if (!requireLogin() || !profile) return;
-  if (profile.id === uid()) return toast(t("noSelfGift"));
+  const demo = !!S.demoMode; // demo screen: no account, demo coins, nothing saved
+  if (!profile) return;
+  if (!demo && !requireLogin()) return;
+  if (!demo && profile.id === uid()) return toast(t("noSelfGift"));
   let gifts;
   try { gifts = await loadGifts(); } catch { gifts = []; }
+  if (!gifts.length && demo) gifts = S.gifts;
   if (!gifts.length) return toast(t("needSchema2"));
+  const myCoins = () => (demo ? S.demoCoins : S.me?.coins ?? 0);
   preload3d();
   let cat = "all", sel = gifts[0].id, qty = 1;
   const { box, close } = openSheet(`${t("sendGift")} → @${esc(profile.username)}`, `
@@ -213,7 +217,7 @@ export async function openGiftSheet(profile, videoId, onSent) {
     <div class="pills" id="gc">${CATS.map((c) => `<button data-c="${c}" class="${c === cat ? "on" : ""}">${t("cat_" + c)}</button>`).join("")}</div>
     <div id="gg" class="gpanel"></div>
     <div class="gfoot">
-      <a class="balance" href="#/wallet" id="gbal">${coinHtml(S.me?.coins ?? 0)}</a>
+      <a class="balance" ${demo ? "" : 'href="#/wallet"'} id="gbal">${coinHtml(myCoins())}</a>
       <div class="gqty" id="gq">${[1, 5, 10].map((n) => `<button data-q="${n}" class="${n === 1 ? "on" : ""}">×${n}</button>`).join("")}</div>
       <button class="gsendbig" id="gs">${t("sendBtn")}</button>
     </div>`);
@@ -228,7 +232,14 @@ export async function openGiftSheet(profile, videoId, onSent) {
     if (big) qty = 1;
   };
   const send = async (g) => {
-    if ((S.me?.coins ?? 0) < g.price) { toast(t("recharge") + " · " + coinHtml(g.price).replace(/<[^>]+>/g, "")); return false; }
+    if (myCoins() < g.price) { toast(t("recharge") + " · " + coinHtml(g.price).replace(/<[^>]+>/g, "")); return false; }
+    if (demo) {
+      S.demoCoins -= g.price;
+      const b = document.getElementById("gbal"); if (b) b.innerHTML = coinHtml(S.demoCoins);
+      giftFx(g, meFrom());
+      onSent?.(g);
+      return true;
+    }
     const { data, error } = await sb.rpc("send_gift", { p_gift: g.id, p_to: profile.id, p_video: videoId || null });
     if (error) { toast(errText(error)); return false; }
     if (S.me) S.me.coins = data;

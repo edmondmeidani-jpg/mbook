@@ -117,7 +117,8 @@ export function requireLogin() {
 }
 export function loginWall(title) {
   const v = view();
-  v.innerHTML = `<div class="empty"><div><b>${esc(title)}</b><p>${t("needLogin")}</p><button class="btn primary" id="lg">${t("login")}</button></div></div>`;
+  v.innerHTML = `<div class="empty"><div><b>${esc(title)}</b><p>${t("needLogin")}</p><button class="btn primary" id="lg">${t("login")}</button>
+    <a class="demo-link" href="#/demo/video">🎁 ${t("demoTry")}</a></div></div>`;
   document.getElementById("lg").onclick = () => hooks.openAuth();
 }
 export function errText(e) {

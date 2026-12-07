@@ -8,6 +8,7 @@ import { pageInbox, pageChat, openGiftSheet, pageGifts, pageWallet, pageSettings
 import { pageLives, pageLive, pageGoLive, stopLive } from "./live.js";
 import { pageMarket, pageListing, pageSell } from "./market.js";
 import { pageFriends } from "./friends.js";
+import { pageDemo, stopDemo } from "./demo.js";
 
 let logoN = 0;
 const LOGO_SRC = `<svg class="m" viewBox="0 0 74 56" style="fill:none;stroke:none"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3da0ff"/><stop offset=".5" stop-color="#8b4dff"/><stop offset="1" stop-color="#ff4fd8"/></linearGradient></defs>
@@ -69,6 +70,7 @@ function openAuth(mode = "login") {
         <button class="btn primary block" type="submit">${t("go")}</button>
       </form>
       ${mode === "login" ? `<p style="text-align:center"><button class="muted" data-forgot>${t("forgot")}</button></p>` : ""}
+      <a class="demo-link" href="#/demo/video">🎁 ${t("demoTry")}</a>
     </div>`;
     m.querySelector("[data-x]").onclick = () => (m.hidden = true);
     m.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { mode = b.dataset.m; render(); }));
@@ -757,6 +759,7 @@ export { openEditProfile };
 function route() {
   stopAllVideos();
   stopLive();
+  stopDemo();
   $("#sheet").hidden = true;
   $("#modal").hidden = true;
   if (!configured) { setChrome("home"); view().innerHTML = `<div class="empty"><div><b>Mbook</b>${t("notConfigured")}</div></div>`; return; }
@@ -779,6 +782,7 @@ function route() {
   if (a === "sell") { setChrome("create"); return pageSell(); }
   if (a === "wallet") { setChrome("wallet"); return pageWallet(); }
   if (a === "gifts") { setChrome("gifts"); return pageGifts(); }
+  if (a === "demo") { setChrome("gifts"); return pageDemo(b || "video"); }
   if (a === "friends") { setChrome("friends"); return pageFriends(); }
   if (a === "settings") { setChrome("settings"); return pageSettings(); }
   if (a === "storage") { setChrome("settings"); return pageStorage(); }

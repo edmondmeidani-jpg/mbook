@@ -48,7 +48,7 @@ function banner(g, from, count) {
   if (free < 0) { waiting.push([g, from, count]); return; }
   const el = document.createElement("div");
   el.className = "gbanner t" + tierOf(g);
-  el.style.top = (free === 0 ? 13 : 22) + "%";
+  el.style.top = (free === 0 ? 17 : 26) + "%";
   el.innerHTML = `<span class="gb-e">${g.emoji}</span>
     <span class="gb-t"><b><span class="gb-av">${avatar(from)}</span>${esc(from?.name || "")}</b><small>${esc(from?.verb || "sent")} ${esc(g.name)}</small></span>
     <span class="gb-x">×${count}</span><i class="gb-bar"></i>`;
