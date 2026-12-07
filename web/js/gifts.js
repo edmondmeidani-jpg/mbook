@@ -232,7 +232,7 @@ function can3dFailed(g, from) {
  */
 export function giftFx(g, from = {}, count = 1) {
   if (!g) return;
-  const tier = tierOf(g);
+  const tier = localStorage.getItem("mbook.nofx") ? 1 : tierOf(g);
   // big gifts have their own name card in the scene
   if (tier < 3) banner(g, from, count);
   if (tier === 2) pop(g);

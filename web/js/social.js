@@ -190,6 +190,8 @@ function linkify(s) {
 
 /* ------------------------------------------------------------------ gifts */
 const CATS = ["all", "love", "fun", "luxury", "special"];
+const PAGE_CATS = ["all", "new", "popular", "love", "luxury", "fun", "special"];
+const POPULAR = new Set(["rose", "heart", "teddy", "diamond", "rocket", "crown", "lion", "car", "castle", "wolf"]);
 function giftGrid(list, sel) {
   return `<div class="ggrid">${list.map((g) => `<button class="gtile ${sel === g.id ? "sel" : ""}" data-g="${g.id}"><span class="e">${gImg(g)}</span><b>${esc(g.name)}</b><small>${coinHtml(g.price)}</small></button>`).join("")}</div>`;
 }
@@ -283,13 +285,16 @@ export async function pageGifts() {
   let cat = "all";
   view().innerHTML = `<div class="page">
     <div class="ptitle neon-t" style="font-size:22px">${t("giftsCollection").toUpperCase()}</div>
-    <p class="muted" style="text-align:center;margin:-8px 0 12px">${gifts.length} ${t("giftsCount")} · ${t("giftsSub")}</p>
+    <p class="muted" style="text-align:center;margin:-8px 0 12px">${gifts.length} ${t("giftsCount3d")} · ${t("giftsRange")}</p>
     ${S.me ? `<div style="text-align:center;margin-bottom:10px"><a class="balance" href="#/wallet">${coinHtml(S.me.coins ?? 0)} <span style="margin-left:6px">${ICON.plus}</span></a></div>` : ""}
-    <div class="pills">${CATS.map((c) => `<button data-c="${c}" class="${c === cat ? "on" : ""}">${t("cat_" + c)}</button>`).join("")}</div>
+    <div class="pills">${PAGE_CATS.map((c) => `<button data-c="${c}" class="${c === cat ? "on" : ""}">${t("cat_" + c)}</button>`).join("")}</div>
     <div id="gg">${gifts.length ? "" : `<p class="muted" style="text-align:center">${t("needSchema2")}</p>`}</div></div>`;
   const draw = () => {
-    $("#gg").innerHTML = giftGrid(gifts.filter((g) => cat === "all" || g.cat === cat));
-    $$("[data-g]").forEach((b) => (b.onclick = () => toast(t("giftsSub"))));
+    const newest = [...gifts].sort((a, b) => (b.sort ?? 0) - (a.sort ?? 0)).slice(0, 8).map((g) => g.id);
+    const list = cat === "all" ? gifts : cat === "new" ? gifts.filter((g) => newest.includes(g.id)) : cat === "popular" ? gifts.filter((g) => POPULAR.has(g.id)) : gifts.filter((g) => g.cat === cat);
+    $("#gg").innerHTML = giftGrid(list);
+    // tap a gift: watch its effect (preview, nothing is sent)
+    $$("[data-g]").forEach((b) => (b.onclick = () => giftFx(giftById(b.dataset.g), { name: t("previewG"), verb: "" })));
   };
   $$("[data-c]").forEach((b) => (b.onclick = () => { cat = b.dataset.c; $$("[data-c]").forEach((x) => x.classList.toggle("on", x === b)); draw(); }));
   if (gifts.length) draw();
@@ -340,6 +345,18 @@ export async function pageWallet() {
 }
 
 /* ------------------------------------------------------------------ settings */
+/** A small sheet of on/off settings kept on this device. items: [key, title, explanation] */
+function toggles(title, items) {
+  const { box } = openSheet(title, `<div class="card" style="padding:6px">${items.map(([k, l, d]) => `<button class="srow tg" data-k="${k}">
+    <span class="grow"><span style="display:block">${l}</span><small class="muted" style="font-size:12px">${d}</small></span>
+    <span class="toggle ${localStorage.getItem(k) ? "on" : ""}"></span></button>`).join("")}</div>`);
+  box.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => {
+    const k = b.dataset.k, on = !localStorage.getItem(k);
+    on ? localStorage.setItem(k, "1") : localStorage.removeItem(k);
+    b.querySelector(".toggle").classList.toggle("on", on);
+  }));
+}
+
 export function pageSettings() {
   const light = document.body.classList.contains("light");
   const row = (ic, label, attrs, val = "", chev = true) => `<${attrs.startsWith("href") ? "a" : "button"} class="srow" ${attrs}>${ICON[ic]}<span class="grow">${label}</span>${val ? `<span class="val">${val}</span>` : ""}${chev ? `<span class="chev">${ICON.chev}</span>` : ""}</${attrs.startsWith("href") ? "a" : "button"}>`;
@@ -347,10 +364,13 @@ export function pageSettings() {
     <div class="card" style="padding:6px">
       ${S.session ? row("user", t("account"), "data-s=acc") : row("user", t("login"), "data-s=login")}
       ${row("lock", t("privacy"), 'href="#/friends"')}
+      ${S.session ? row("shield", t("security"), "data-s=sec") : ""}
       ${row("bell", t("notifications"), 'href="#/inbox/notif"')}
       ${row(light ? "sun" : "moon", t("appearance"), "data-s=look", light ? t("lightL") : t("darkL"))}
       ${row("globe", t("language"), "data-s=lang", LANGS[getLang()])}
       ${row("db", t("storage"), 'href="#/storage"')}
+      ${row("chart", t("dataUsage"), "data-s=data", localStorage.getItem("mbook.saver") ? t("saverOn") : "")}
+      ${row("sliders", t("contentPrefs"), "data-s=content")}
       ${row("wallet", t("wallet"), 'href="#/wallet"')}
       ${row("help", t("help"), "data-s=help")}
       ${row("info", t("about"), "data-s=about", "v2.0")}
@@ -362,6 +382,21 @@ export function pageSettings() {
     login: () => hooks.openAuth(),
     look: () => { hooks.setLight(!document.body.classList.contains("light")); hooks.refreshChrome(); pageSettings(); },
     lang: () => { const k = Object.keys(LANGS); setLang(k[(k.indexOf(getLang()) + 1) % k.length]); $$("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t))); hooks.refreshChrome(); pageSettings(); },
+    sec: () => {
+      const { box, close } = openSheet(t("security"), `<div class="card" style="padding:6px">
+        <button class="srow" id="sp">${ICON.lock}<span class="grow">${t("changePass")}</span><span class="chev">${ICON.chev}</span></button>
+        <button class="srow" id="so">${ICON.out}<span class="grow">${t("logoutAll")}</span><span class="chev">${ICON.chev}</span></button></div>
+        <p class="muted" style="font-size:12.5px;margin:10px 4px 0">${t("secTxt")}</p>`);
+      box.querySelector("#sp").onclick = async () => {
+        const email = S.session?.user?.email;
+        if (!email) return toast(t("secNoEmail"));
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+        toast(error ? errText(error) : t("resetSent")); close();
+      };
+      box.querySelector("#so").onclick = async () => { await sb.auth.signOut({ scope: "global" }); close(); location.hash = "#/"; };
+    },
+    data: () => toggles(t("dataUsage"), [["mbook.saver", t("dataSaver"), t("dataSaverTxt")]]),
+    content: () => toggles(t("contentPrefs"), [["mbook.noauto", t("noAutoplay"), t("noAutoplayTxt")], ["mbook.nofx", t("noGiftFx"), t("noGiftFxTxt")]]),
     help: () => info(t("help"), t("helpTxt")),
     about: () => info("Mbook", t("aboutTxt")),
   };

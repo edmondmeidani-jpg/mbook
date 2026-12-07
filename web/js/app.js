@@ -4,6 +4,7 @@ import {
   sb, S, hooks, configured, t, $, $$, view, esc, num, ago, ICON, verifiedBadge, coinHtml, avatarHtml, toast, requireLogin, loginWall,
   errText, publicUrl, uploadWithProgress, imageJpeg, uid, openChatWith, authSettings, inApp,
 } from "./core.js";
+import { pagePremium } from "./premium.js";
 import { pageInbox, pageChat, openGiftSheet, pageGifts, pageWallet, pageSettings, pageStorage, refreshBadge, watchInbox } from "./social.js";
 import { pageLives, pageLive, pageGoLive, stopLive } from "./live.js";
 import { pageMarket, pageListing, pageSell } from "./market.js";
@@ -74,14 +75,7 @@ function openAuth(mode = "login") {
     </div>`;
     m.querySelector("[data-x]").onclick = () => (m.hidden = true);
     m.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { mode = b.dataset.m; render(); }));
-    // only the ways of logging in that are switched on in Supabase are shown
     const on = (cfg, p) => (p === "x" ? cfg.x || cfg.twitter : cfg[p]);
-    authSettings().then((cfg) => {
-      if (!Object.keys(cfg).length) return; // settings not reachable: keep every button
-      let shown = 0;
-      m.querySelectorAll("[data-p]").forEach((b) => { const v = !!on(cfg, b.dataset.p); b.hidden = !v; shown += v; });
-      if (!shown) { m.querySelector(".social")?.setAttribute("hidden", ""); m.querySelector(".or")?.setAttribute("hidden", ""); }
-    });
     m.querySelectorAll("[data-p]").forEach((b) => (b.onclick = async () => {
       let p = b.dataset.p;
       const cfg = await authSettings();
@@ -208,7 +202,7 @@ function slideHtml(v) {
   const mine = S.session && p.id === S.session.user.id;
   const following = S.followingIds.has(p.id);
   return `<section class="slide" data-id="${v.id}" data-user="${p.id}">
-    <video src="${esc(v.url)}" ${v.poster_url ? `poster="${esc(v.poster_url)}"` : ""} playsinline webkit-playsinline loop preload="metadata"></video>
+    <video src="${esc(v.url)}" ${v.poster_url ? `poster="${esc(v.poster_url)}"` : ""} playsinline webkit-playsinline loop preload="${localStorage.getItem("mbook.saver") ? "none" : "metadata"}"></video>
     <div class="shade"></div>
     <div class="paused">${ICON.play}</div>
     <div class="rail">
@@ -248,8 +242,11 @@ function mountFeed(container, source, { emptyTitle, emptyText, startId, initial 
       const vid = en.target.querySelector("video");
       if (!vid) return;
       if (en.isIntersecting && en.intersectionRatio > 0.6) {
-        vid.play().catch(() => { vid.muted = true; vid.play().catch(() => {}); });
-        en.target.querySelector(".paused").classList.remove("show");
+        if (localStorage.getItem("mbook.noauto")) en.target.querySelector(".paused").classList.add("show");
+        else {
+          vid.play().catch(() => { vid.muted = true; vid.play().catch(() => {}); });
+          en.target.querySelector(".paused").classList.remove("show");
+        }
         const id = en.target.dataset.id;
         if (!S.viewed.has(id) && sb) { S.viewed.add(id); sb.rpc("add_view", { vid: id }).then(() => {}, () => {}); }
         if (items.length - items.findIndex((x) => x.id === id) <= 3) more();
@@ -437,6 +434,7 @@ function menuHtml() {
       const badge = k === "live" ? `<span class="cnt live">LIVE</span>` : cnt[k] ? `<span class="cnt">${cnt[k] > 99 ? "99+" : cnt[k]}</span>` : "";
       return `<a class="mi ${on ? "on" : ""}" href="${href}">${ICON[ic]}<span>${t(k)}</span>${badge}</a>`;
     }).join("")}
+    <a class="card prem-card" href="#/premium"><span class="pc-ic">${ICON.crown}</span><div><b>Mbook Premium</b><small>${t("goPremium")}</small></div></a>
     ${S.me ? `<a class="card coins-card" href="#/wallet"><span class="coin">◎</span><div><b>${(S.me.coins ?? 0).toLocaleString("en-US")}</b><small>${t("coins")}</small></div><span class="add">${ICON.plus}</span></a>` : `<button class="btn primary block" data-login style="margin-top:10px">${t("login")}</button>`}
     <div class="card" style="margin-top:10px;padding:4px 4px">
       <button class="srow" data-light>${ICON.sun}<span class="grow">${t("lightMode")}</span><span class="toggle ${document.body.classList.contains("light") ? "on" : ""}"></span></button>
@@ -577,11 +575,14 @@ function pageCreate() {
     <h2 style="text-align:center;margin:0 0 6px;font-size:20px">${t("whatCreate")}</h2>
     <input type="file" id="fileCam" accept="video/*" capture="environment" hidden>
     <input type="file" id="file" accept="video/mp4,video/webm,video/quicktime,video/*" hidden>
+    <input type="file" id="fileVid" accept="video/*" capture="user" hidden>
     <div class="ctiles" id="tiles">
       <label class="ctile" for="fileCam"><span class="ci" style="background:linear-gradient(135deg,#2f8bff,#5b6cff)">${ICON.camera}</span>${t("camera")}</label>
       <label class="ctile" for="file"><span class="ci" style="background:linear-gradient(135deg,#8b4dff,#b44cff)">${ICON.image}</span>${t("gallery")}</label>
-      <a class="ctile" href="#/golive"><span class="ci" style="background:linear-gradient(135deg,#ff3b6b,#ff4fd8)">${ICON.live}</span>${t("goLive")}</a>
-      <a class="ctile" href="#/sell"><span class="ci" style="background:linear-gradient(135deg,#00b4d8,#2fe39a)">${ICON.store}</span>${t("sell")}</a>
+      <label class="ctile" for="fileVid"><span class="ci" style="background:linear-gradient(135deg,#ff3b8a,#ff4fd8)">${ICON.video}</span>${t("videoT")}</label>
+      <a class="ctile" href="#/golive"><span class="ci" style="background:linear-gradient(135deg,#ff3b6b,#ff8a3d)">${ICON.live}</span>${t("goLive")}</a>
+      <label class="ctile" for="file" data-kind="story"><span class="ci" style="background:linear-gradient(135deg,#00b4d8,#3d7bff)">${ICON.story}</span>${t("storyT")}</label>
+      <label class="ctile" for="file" data-kind="shorts"><span class="ci" style="background:linear-gradient(135deg,#8b4dff,#3d7bff)">${ICON.shorts}</span>${t("shortsT")}</label>
     </div>
     <div id="form" hidden>
       <video class="preview" id="prev" controls playsinline></video>
@@ -605,8 +606,12 @@ function pageCreate() {
       if (pv.duration > 180) { $("#cerr").textContent = t("tooLong"); $("#pub").disabled = true; } else $("#pub").disabled = false;
     };
   };
-  $("#file").onchange = () => pick($("#file"));
+  // Story / Shorts: the same upload, tagged so they can be found together
+  let kind = "";
+  $$("[data-kind]").forEach((l) => l.addEventListener("click", () => (kind = l.dataset.kind)));
+  $("#file").onchange = () => { pick($("#file")); if (kind && !$("#cap").value) $("#cap").value = "#" + kind + " "; };
   $("#fileCam").onchange = () => pick($("#fileCam"));
+  $("#fileVid").onchange = () => pick($("#fileVid"));
   $("#pub").onclick = async () => {
     if (!file) return;
     const btn = $("#pub");
@@ -782,6 +787,7 @@ function route() {
   if (a === "sell") { setChrome("create"); return pageSell(); }
   if (a === "wallet") { setChrome("wallet"); return pageWallet(); }
   if (a === "gifts") { setChrome("gifts"); return pageGifts(); }
+  if (a === "premium") { setChrome("profile"); return pagePremium(); }
   if (a === "demo") { setChrome("gifts"); return pageDemo(b || "video"); }
   if (a === "friends") { setChrome("friends"); return pageFriends(); }
   if (a === "settings") { setChrome("settings"); return pageSettings(); }
