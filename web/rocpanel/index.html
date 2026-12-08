@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Roc IPTV – Panel</title>
+<meta name="theme-color" content="#140c2c">
+<style>
+@font-face{font-family:Inter;src:url(../fonts/InterVariable.woff2) format("woff2");font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;color:#fff;min-height:100vh;background:#0B0618;-webkit-font-smoothing:antialiased}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:
+ radial-gradient(60vmax 50vmax at 50% 110%,rgba(150,70,255,.45),transparent 70%),
+ radial-gradient(50vmax 40vmax at 105% -10%,rgba(255,70,170,.28),transparent 70%),
+ radial-gradient(50vmax 40vmax at -10% 0%,rgba(40,90,255,.3),transparent 70%),
+ linear-gradient(135deg,#120A2A,#1C0E3D 45%,#2A0F45 70%,#120821)}
+.wrap{max-width:760px;margin:0 auto;padding:22px 16px 60px}
+.wide{max-width:1100px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+header img{height:44px}
+header .sp{flex:1}
+.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);border-radius:18px;padding:18px;margin-bottom:14px;backdrop-filter:blur(14px)}
+h1{font-size:22px;font-weight:800}h2{font-size:16px;font-weight:700;margin-bottom:10px}
+.muted{color:rgba(255,255,255,.6);font-size:13px}
+.big{font-size:28px;font-weight:800}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab,button{font:inherit;font-size:14px;font-weight:600;color:#fff;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);padding:10px 16px;border-radius:12px;cursor:pointer}
+.tab.on,button.p{background:linear-gradient(135deg,#7B4DFF,#C04DD8);border-color:transparent;box-shadow:0 6px 18px rgba(140,80,255,.4)}
+button.s{padding:6px 10px;font-size:12px;border-radius:9px}
+button.d{background:rgba(255,61,110,.18);border-color:rgba(255,61,110,.5)}
+button:disabled{opacity:.5}
+label{display:block;font-size:12px;color:rgba(255,255,255,.65);margin:10px 0 5px}
+input,select,textarea{width:100%;font:inherit;font-size:15px;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:11px 12px;outline:none}
+input:focus{border-color:#B99BFF}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pl{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid rgba(255,255,255,.08)}
+.pl:first-child{border-top:none}
+.pl .n{flex:1;min-width:0}.pl .n b{display:block}.pl .n span{display:block;font-size:12px;color:rgba(255,255,255,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.12)}
+.ok{background:rgba(62,224,143,.18);color:#7CF2B0}.tr{background:rgba(255,193,77,.18);color:#FFD27A}.no{background:rgba(255,77,109,.18);color:#FF8DA2}
+.msg{margin-top:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 6px;border-top:1px solid rgba(255,255,255,.08);vertical-align:top}
+th{color:rgba(255,255,255,.55);font-weight:600;border-top:none}
+td .row{gap:5px}
+.hide{display:none}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.stats .card{margin:0;text-align:center;padding:14px}
+.stats b{display:block;font-size:24px}
+@media(max-width:700px){.two{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.hm{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="muted">…</p></div>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+import { SUPABASE_URL, SUPABASE_KEY } from "../js/config.js";
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+const $ = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const app = document.getElementById("app");
+const q = new URLSearchParams(location.search);
+const MAC = (q.get("m") || "").toUpperCase(), KEY = q.get("k") || "";
+const LOGO = '<img src="logo.png" alt="ROC IPTV">';
+
+const lang = (navigator.language || "en").slice(0, 2);
+const DICT = {
+  sq: { title: "Abonimet e TV-së", dev: "Pajisja", trial: "Provë falas", active: "Aktive", closed: "E mbyllur", left: "ditë të mbetura", until: "deri më",
+    add: "Shto abonim", name: "Emri", server: "Serveri (http://…)", user: "Përdoruesi", pass: "Fjalëkalimi", m3u: "Linku M3U", portal: "Adresa e portalit", pmac: "MAC i portalit",
+    save: "Ruaj", del: "Fshi", none: "Ende asnjë abonim.", saved: "U ruajt! Në TV del brenda pak sekondave.", bad: "Kjo faqe hapet vetëm nga kodi QR i TV-së.",
+    only: "Roc IPTV është vetëm player: shto abonimin tënd.", ask: "Ta fshij këtë abonim?", contact: "Për ta aktivizuar, kontakto shitësin dhe jepi MAC-un." },
+  fr: { title: "Abonnements de la TV", dev: "Appareil", trial: "Essai gratuit", active: "Actif", closed: "Fermé", left: "jours restants", until: "jusqu'au",
+    add: "Ajouter un abonnement", name: "Nom", server: "Serveur (http://…)", user: "Utilisateur", pass: "Mot de passe", m3u: "Lien M3U", portal: "Adresse du portail", pmac: "MAC du portail",
+    save: "Enregistrer", del: "Supprimer", none: "Aucun abonnement.", saved: "Enregistré ! Il apparaît sur la TV dans quelques secondes.", bad: "Cette page s'ouvre seulement avec le QR code de la TV.",
+    only: "Roc IPTV est seulement un lecteur : ajoutez votre propre abonnement.", ask: "Supprimer cet abonnement ?", contact: "Pour l'activer, contactez votre revendeur avec le MAC." },
+  en: { title: "TV playlists", dev: "Device", trial: "Free trial", active: "Active", closed: "Closed", left: "days left", until: "until",
+    add: "Add a playlist", name: "Name", server: "Server (http://…)", user: "Username", pass: "Password", m3u: "M3U link", portal: "Portal address", pmac: "Portal MAC",
+    save: "Save", del: "Delete", none: "No playlist yet.", saved: "Saved! It appears on the TV within a few seconds.", bad: "This page opens only from the TV's QR code.",
+    only: "Roc IPTV is only a player: add your own subscription.", ask: "Delete this playlist?", contact: "To activate it, contact your seller with the MAC." },
+};
+const W = DICT[lang] || DICT.en;
+const t = (k) => W[k] ?? DICT.en[k] ?? k;
+const fmtDate = (s) => new Date(s).toLocaleDateString(lang === "sq" ? "sq-AL" : lang, { day: "numeric", month: "long", year: "numeric" });
+function statusBadge(st) {
+  if (!st) return "";
+  if (st.blocked || !st.ok) return `<span class="badge no">${t("closed")}</span>`;
+  return st.trial ? `<span class="badge tr">${t("trial")} · ${st.days_left} ${t("left")}</span>` : `<span class="badge ok">${t("active")} · ${t("until")} ${fmtDate(st.until)}</span>`;
+}
+
+/* ===================================================== the page of one TV (opened from its QR code) */
+async function devicePage() {
+  app.innerHTML = "";
+  app.append($(`<header>${LOGO}<div class="sp"></div></header>`));
+  const { data: st, error } = await sb.rpc("roc_device", { p_mac: MAC, p_key: KEY });
+  if (error || !st) { app.append($(`<div class="card"><h2>${t("bad")}</h2></div>`)); return; }
+  app.append($(`<div class="card"><div class="muted">${t("dev")}</div><div class="big">${esc(st.mac)}</div><div style="margin-top:8px">${statusBadge(st)}</div>
+    ${st.ok ? "" : `<p class="msg muted">${t("contact")}</p>`}</div>`));
+  const list = $(`<div class="card"><h2>${t("title")}</h2><div id="pls"></div></div>`);
+  app.append(list);
+  async function loadList() {
+    const { data } = await sb.rpc("roc_get_playlists", { p_mac: MAC, p_key: KEY });
+    const box = list.querySelector("#pls"); box.innerHTML = "";
+    if (!data || !data.length) { box.append($(`<p class="muted">${t("none")}</p>`)); return; }
+    data.forEach((p) => {
+      const host = (p.url || "").replace(/^https?:\/\//, "").split("/")[0];
+      const el = $(`<div class="pl"><div class="n"><b>${esc(p.name || host)}</b><span>${esc(p.kind)} · ${esc(host)}</span></div><button class="s d">${t("del")}</button></div>`);
+      el.querySelector("button").onclick = async () => { if (!confirm(t("ask"))) return; await sb.rpc("roc_delete_playlist", { p_mac: MAC, p_key: KEY, p_id: p.id }); loadList(); };
+      box.append(el);
+    });
+  }
+  loadList();
+  let kind = "XTREAM";
+  const form = $(`<div class="card"><h2>${t("add")}</h2>
+    <div class="tabs"><span class="tab on" data-k="XTREAM">Xtream</span><span class="tab" data-k="M3U">M3U</span><span class="tab" data-k="MAC">MAC Portal</span></div>
+    <label>${t("name")}</label><input id="nm" maxlength="60">
+    <div id="fx"><label>${t("server")}</label><input id="sv" inputmode="url" autocapitalize="off">
+      <div class="two"><div><label>${t("user")}</label><input id="us" autocapitalize="off"></div><div><label>${t("pass")}</label><input id="pw" autocapitalize="off"></div></div></div>
+    <div id="fm" class="hide"><label>${t("m3u")}</label><input id="mu" inputmode="url" autocapitalize="off"></div>
+    <div id="fp" class="hide"><label>${t("portal")}</label><input id="pu" inputmode="url" autocapitalize="off"><label>${t("pmac")}</label><input id="pm" value="${esc(MAC)}" autocapitalize="characters"></div>
+    <div style="margin-top:14px"><button class="p" id="go">${t("save")}</button></div><p class="msg" id="ms"></p>
+    <p class="muted" style="margin-top:10px">${t("only")}</p></div>`);
+  app.append(form);
+  form.querySelectorAll(".tab").forEach((b) => b.onclick = () => {
+    kind = b.dataset.k; form.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === b));
+    form.querySelector("#fx").classList.toggle("hide", kind !== "XTREAM");
+    form.querySelector("#fm").classList.toggle("hide", kind !== "M3U");
+    form.querySelector("#fp").classList.toggle("hide", kind !== "MAC");
+  });
+  form.querySelector("#go").onclick = async () => {
+    const v = (id) => form.querySelector(id).value.trim();
+    const url = kind === "XTREAM" ? v("#sv") : kind === "M3U" ? v("#mu") : v("#pu");
+    const ms = form.querySelector("#ms");
+    if (!url) { ms.textContent = "⚠ " + (kind === "XTREAM" ? t("server") : kind === "M3U" ? t("m3u") : t("portal")); return; }
+    const b = form.querySelector("#go"); b.disabled = true;
+    const { error } = await sb.rpc("roc_add_playlist", { p_mac: MAC, p_key: KEY, p_name: v("#nm"), p_kind: kind, p_url: url,
+      p_user: kind === "XTREAM" ? v("#us") : "", p_pass: kind === "XTREAM" ? v("#pw") : "", p_portal_mac: kind === "MAC" ? v("#pm") : "" });
+    b.disabled = false;
+    if (error) { ms.textContent = "⚠ " + error.message; return; }
+    ms.textContent = "✓ " + t("saved");
+    form.querySelectorAll("input").forEach((i) => { if (i.id !== "pm") i.value = ""; });
+    loadList();
+  };
+}
+
+/* ===================================================== owner panel */
+async function ownerPage() {
+  const { data: { session } } = await sb.auth.getSession();
+  app.className = "wrap wide";
+  app.innerHTML = "";
+  app.append($(`<header>${LOGO}<h1>Paneli i pronarit</h1><div class="sp"></div>${session ? '<button class="s" id="out">Dil</button>' : ""}</header>`));
+  if (!session) return loginBox();
+  app.querySelector("#out").onclick = async () => { await sb.auth.signOut(); ownerPage(); };
+  const { data: adm } = await sb.from("roc_admins").select("user_id").eq("user_id", session.user.id).maybeSingle();
+  if (!adm) {
+    app.append($(`<div class="card"><h2>Llogaria nuk është ende pronar</h2><p class="muted">Hap Supabase → SQL Editor dhe ekzekuto:</p>
+      <pre style="white-space:pre-wrap;font-size:12px;margin-top:8px;background:rgba(0,0,0,.3);padding:10px;border-radius:10px">insert into public.roc_admins(user_id) select id from auth.users where email = '${esc(session.user.email)}' on conflict do nothing;</pre>
+      <p class="muted" style="margin-top:8px">Pastaj rifresko këtë faqe.</p></div>`));
+    return;
+  }
+  const stats = $(`<div class="stats"><div class="card"><b id="s1">–</b><span class="muted">Pajisje</span></div><div class="card"><b id="s2">–</b><span class="muted">Aktive (paguar)</span></div>
+    <div class="card"><b id="s3">–</b><span class="muted">Në provë</span></div><div class="card"><b id="s4">–</b><span class="muted">Të mbyllura</span></div></div>`);
+  app.append(stats);
+  const box = $(`<div class="card"><div class="row" style="margin-bottom:10px"><h2 style="margin:0;flex:1">Pajisjet</h2><input id="f" placeholder="Kërko MAC ose shënim…" style="max-width:260px"></div><div id="tb" style="overflow-x:auto"></div></div>`);
+  app.append(box);
+  let devices = [], pls = [];
+  async function load() {
+    const [{ data: d }, { data: p }] = await Promise.all([
+      sb.from("roc_devices").select("*").order("last_seen", { ascending: false }).limit(2000),
+      sb.from("roc_playlists").select("*").order("created_at"),
+    ]);
+    devices = d || []; pls = p || [];
+    render();
+  }
+  const now = () => Date.now();
+  const untilOf = (d) => Math.max(d.paid_until ? Date.parse(d.paid_until) : 0, Date.parse(d.first_seen) + d.trial_days * 864e5);
+  const state = (d) => d.blocked || untilOf(d) <= now() ? "no" : (d.paid_until && Date.parse(d.paid_until) > now() ? "ok" : "tr");
+  function render() {
+    const f = box.querySelector("#f").value.trim().toUpperCase();
+    stats.querySelector("#s1").textContent = devices.length;
+    stats.querySelector("#s2").textContent = devices.filter((d) => state(d) === "ok").length;
+    stats.querySelector("#s3").textContent = devices.filter((d) => state(d) === "tr").length;
+    stats.querySelector("#s4").textContent = devices.filter((d) => state(d) === "no").length;
+    const tb = box.querySelector("#tb");
+    const rows = devices.filter((d) => !f || d.mac.includes(f) || (d.note || "").toUpperCase().includes(f));
+    tb.innerHTML = `<table><tr><th>MAC</th><th>Gjendja</th><th class="hm">Hera e parë / e fundit</th><th>Abonimet</th><th>Veprime</th></tr></table>`;
+    const table = tb.querySelector("table");
+    rows.forEach((d) => {
+      const s = state(d), days = Math.max(0, Math.ceil((untilOf(d) - now()) / 864e5));
+      const lbl = s === "ok" ? `Aktive · deri ${new Date(untilOf(d)).toLocaleDateString("sq-AL")}` : s === "tr" ? `Provë · ${days} ditë` : (d.blocked ? "E bllokuar" : "Skaduar");
+      const mine = pls.filter((p) => p.mac === d.mac);
+      const tr = $(`<tr><td><b>${esc(d.mac)}</b><div class="muted">${esc(d.note)}</div><div class="muted">v${esc(d.app_version)}</div></td>
+        <td><span class="badge ${s}">${lbl}</span></td>
+        <td class="hm muted">${new Date(d.first_seen).toLocaleString("sq-AL")}<br>${new Date(d.last_seen).toLocaleString("sq-AL")}</td>
+        <td>${mine.map((p) => `<div><b>${esc(p.kind)}</b> <span class="muted">${esc((p.url || "").replace(/^https?:\/\//, "").split("/")[0])}${p.username ? " · " + esc(p.username) : ""}</span></div>`).join("") || '<span class="muted">—</span>'}</td>
+        <td><div class="row">
+          <button class="s" data-a="m1">+1 muaj</button><button class="s" data-a="m6">+6 muaj</button><button class="s" data-a="y1">+1 vit</button><button class="s" data-a="life">Përjetë</button>
+          <button class="s" data-a="t7">+7 ditë provë</button><button class="s" data-a="note">Shënim</button><button class="s ${d.blocked ? "" : "d"}" data-a="block">${d.blocked ? "Zhblloko" : "Blloko"}</button>
+          <button class="s d" data-a="del">Fshi</button></div></td></tr>`);
+      tr.querySelectorAll("button").forEach((b) => b.onclick = () => act(d, b.dataset.a));
+      table.append(tr);
+    });
+  }
+  async function act(d, a) {
+    const base = Math.max(now(), d.paid_until ? Date.parse(d.paid_until) : 0);
+    const add = (months) => { const x = new Date(base); x.setMonth(x.getMonth() + months); return x.toISOString(); };
+    let patch = null;
+    if (a === "m1") patch = { paid_until: add(1), blocked: false };
+    if (a === "m6") patch = { paid_until: add(6), blocked: false };
+    if (a === "y1") patch = { paid_until: add(12), blocked: false };
+    if (a === "life") patch = { paid_until: "2099-12-31T00:00:00Z", blocked: false };
+    if (a === "t7") patch = { trial_days: d.trial_days + 7 };
+    if (a === "block") patch = { blocked: !d.blocked };
+    if (a === "note") { const n = prompt("Shënim për " + d.mac + " (p.sh. emri i klientit):", d.note || ""); if (n === null) return; patch = { note: n.slice(0, 120) }; }
+    if (a === "del") { if (!confirm("Ta fshij " + d.mac + " me gjithë abonimet? Herën tjetër që hapet, fillon prova nga e para.")) return; await sb.from("roc_devices").delete().eq("mac", d.mac); return load(); }
+    if (!patch) return;
+    const { error } = await sb.from("roc_devices").update(patch).eq("mac", d.mac);
+    if (error) alert(error.message);
+    load();
+  }
+  box.querySelector("#f").oninput = render;
+  load();
+}
+
+function loginBox() {
+  const c = $(`<div class="card" style="max-width:420px"><h2>Hyr</h2>
+    <label>Email</label><input id="em" type="email" autocomplete="email"><label>Fjalëkalimi</label><input id="pw" type="password" autocomplete="current-password">
+    <div class="row" style="margin-top:14px"><button class="p" id="in">Hyr</button><button id="up">Krijo llogari</button></div><p class="msg muted" id="ms"></p></div>`);
+  app.append(c);
+  const v = (id) => c.querySelector(id).value.trim();
+  c.querySelector("#in").onclick = async () => {
+    const { error } = await sb.auth.signInWithPassword({ email: v("#em"), password: c.querySelector("#pw").value });
+    if (error) c.querySelector("#ms").textContent = "⚠ " + error.message; else ownerPage();
+  };
+  c.querySelector("#up").onclick = async () => {
+    const { error } = await sb.auth.signUp({ email: v("#em"), password: c.querySelector("#pw").value, options: { emailRedirectTo: location.href.split("?")[0] + "#owner" } });
+    c.querySelector("#ms").textContent = error ? "⚠ " + error.message : "✓ Llogaria u krijua. Nëse kërkohet, konfirmo email-in, pastaj hyr.";
+  };
+}
+
+if (MAC && KEY) devicePage(); else ownerPage();
+</script>
+</body>
+</html>
