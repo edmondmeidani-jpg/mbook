@@ -220,6 +220,50 @@ async function ownerPage() {
   }
   box.querySelector("#f").oninput = render;
   load();
+  codesBox();
+}
+
+/* ---- activation codes: made here, sold by the owner, typed on the TV */
+function codesBox() {
+  const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const rnd = (n) => Array.from(crypto.getRandomValues(new Uint32Array(n)), (v) => ABC[v % ABC.length]).join("");
+  const newCode = () => `ROC-${rnd(4)}-${rnd(4)}`;
+  const DUR = { 30: "1 muaj", 90: "3 muaj", 180: "6 muaj", 365: "1 vit", 36500: "Përjetë" };
+  const c = $(`<div class="card"><h2>Kodet e aktivizimit</h2>
+    <div class="row"><div><label>Kohëzgjatja</label><select id="du">${Object.entries(DUR).map(([d, n]) => `<option value="${d}" ${d == 365 ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+    <div><label>Sa kode</label><input id="nn" type="number" min="1" max="200" value="10" style="width:110px"></div>
+    <div style="flex:1;min-width:160px"><label>Shënim (p.sh. emri i shitësit)</label><input id="no" maxlength="60"></div>
+    <div style="align-self:flex-end"><button class="p" id="mk">Krijo kodet</button></div></div>
+    <p class="msg muted" id="cm"></p>
+    <div class="row" style="margin:12px 0 6px"><b style="flex:1">Kodet e fundit</b><button class="s" id="cp">Kopjo kodet e lira</button></div>
+    <div id="cl" style="overflow-x:auto"></div></div>`);
+  app.append(c);
+  let codes = [];
+  async function load() {
+    const { data, error } = await sb.from("roc_codes").select("*").order("created_at", { ascending: false }).limit(300);
+    if (error) { c.querySelector("#cm").textContent = "⚠ Ekzekuto më parë roc_codes.sql te Supabase. (" + error.message + ")"; return; }
+    codes = data || [];
+    const free = codes.filter((x) => !x.used_by).length;
+    c.querySelector("#cl").innerHTML = `<p class="muted" style="margin-bottom:6px">${free} të lira · ${codes.length - free} të përdorura</p><table><tr><th>Kodi</th><th>Kohëzgjatja</th><th>Gjendja</th><th class="hm">Shënim</th><th></th></tr>${codes.map((x) =>
+      `<tr><td><b style="font-family:monospace;font-size:14px">${esc(x.code)}</b></td><td>${DUR[x.days] || x.days + " ditë"}</td>
+       <td>${x.used_by ? `<span class="badge no">Përdorur</span> <span class="muted">${esc(x.used_by)} · ${new Date(x.used_at).toLocaleDateString("sq-AL")}</span>` : '<span class="badge ok">I lirë</span>'}</td>
+       <td class="hm muted">${esc(x.note)}</td><td>${x.used_by ? "" : `<button class="s d" data-c="${esc(x.code)}">Fshi</button>`}</td></tr>`).join("")}</table>`;
+    c.querySelectorAll("button[data-c]").forEach((b) => b.onclick = async () => { if (!confirm("Ta fshij kodin " + b.dataset.c + "?")) return; await sb.from("roc_codes").delete().eq("code", b.dataset.c); load(); });
+  }
+  c.querySelector("#mk").onclick = async () => {
+    const n = Math.min(200, Math.max(1, parseInt(c.querySelector("#nn").value) || 1));
+    const days = parseInt(c.querySelector("#du").value);
+    const note = c.querySelector("#no").value.trim().slice(0, 60);
+    const rows = Array.from({ length: n }, () => ({ code: newCode(), days, note }));
+    const { error } = await sb.from("roc_codes").insert(rows);
+    c.querySelector("#cm").textContent = error ? "⚠ " + error.message : `✓ U krijuan ${n} kode (${DUR[days]}).`;
+    load();
+  };
+  c.querySelector("#cp").onclick = async () => {
+    const t = codes.filter((x) => !x.used_by).map((x) => `${x.code}  (${DUR[x.days] || x.days + " ditë"})`).join("\n");
+    try { await navigator.clipboard.writeText(t); c.querySelector("#cm").textContent = "✓ U kopjuan."; } catch { prompt("Kopjo:", t); }
+  };
+  load();
 }
 
 function loginBox() {
